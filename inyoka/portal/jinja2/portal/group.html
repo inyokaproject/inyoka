@@ -39,7 +39,7 @@
       <td>{{ user.id }}</td>
       <td>
         <a href="{{ user|url }}">{{ user.username|e }}</a></td>
-      <td>{{ user.location }}</td>
+      <td>{{ user.location|e }}</td>
       <td>{{ user.date_joined|datetime }}</td>
     </tr>
     {%- endfor %}
