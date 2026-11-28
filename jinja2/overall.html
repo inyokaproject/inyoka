@@ -171,7 +171,7 @@
           <ol>
             {% for breadcrumb in BREADCRUMBS %}
               <li><a {% if loop.last %}aria-current="location"{% endif %}
-                     href="{{ breadcrumb[1] }}">{{ breadcrumb[0] }}</a></li>
+                     href="{{ breadcrumb[1]|e }}">{{ breadcrumb[0]|e }}</a></li>
             {% endfor %}
           </ol>
         {% endblock %}

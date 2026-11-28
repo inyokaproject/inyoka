@@ -98,7 +98,7 @@
 {% macro create_title(breadcrumb_list) %}
   {% set title_parts = [BASE_DOMAIN_NAME] %}
   {% for breadcrumb in breadcrumb_list %}
-    {% do title_parts.append(breadcrumb[0]) %}
+    {% do title_parts.append(breadcrumb[0]|e) %}
   {% endfor %}
 
   {{ title_parts|reverse|join(' › ') }}

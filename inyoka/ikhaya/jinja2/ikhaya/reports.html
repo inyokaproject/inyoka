@@ -9,7 +9,7 @@
 #}
 {%- extends 'ikhaya/page.html' %}
 
-{% set BREADCRUMBS = [(article.subject, article|url),
+{% set BREADCRUMBS = [(article.subject|e, article|url),
                       (_('Reports'), article|url('reports'))] + BREADCRUMBS|d([]) %}
 
 {% block html_head %}

@@ -14,9 +14,9 @@
 
 {% set tmp_crumb = [] %}
 {% for parent in forum.parents|reverse %}
-  {% do tmp_crumb.append((parent.name, parent|url)) %}
+  {% do tmp_crumb.append((parent.name|e, parent|url)) %}
 {% endfor %}
-{% do tmp_crumb.append((forum.name, forum|url)) %}
+{% do tmp_crumb.append((forum.name|e, forum|url)) %}
 {% if not topic %}
   {% do tmp_crumb.append((_('New topic'), forum|url('newtopic'))) %}
 {% else %}

@@ -13,13 +13,13 @@
 {% set rendered_pagination = render_pagination(pagination) %}
 
 {% if category %}
-  {% set name = category.name %}
+  {% set name = category.name|e %}
   {% set feeds = [
     (name + _('Captions'), href('ikhaya', 'feeds', category.slug, 'title/20')),
     (name + _('Teaser'), href('ikhaya', 'feeds', category.slug, 'short/20')),
     (name + _('Full'), href('ikhaya', 'feeds', category.slug, 'full/20')),
   ] %}
-  {% set BREADCRUMBS = [(category.name, category|url)] + BREADCRUMBS|d([]) %}
+  {% set BREADCRUMBS = [(category.name|e, category|url)] + BREADCRUMBS|d([]) %}
 {% else %}
   {% set feeds = [
     (_('News') + ' - ' + _('Captions'), href('ikhaya', 'feeds/title/20')),

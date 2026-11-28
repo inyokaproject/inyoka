@@ -12,7 +12,7 @@
 {% from 'macros.html' import render_pagination %}
 {% set rendered_pagination = render_pagination(pagination) %}
 
-{% set BREADCRUMBS = [(_('Groups'), href('portal', 'groups')), (group.name, group|url)] + BREADCRUMBS|d([]) %}
+{% set BREADCRUMBS = [(_('Groups'), href('portal', 'groups')), (group.name|e, group|url)] + BREADCRUMBS|d([]) %}
 {% block content %}
   <h3>{{ group.name|e }}
   {%- if request.user.has_perm('auth.change_group') %}
