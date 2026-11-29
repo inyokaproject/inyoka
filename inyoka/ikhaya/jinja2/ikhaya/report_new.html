@@ -11,7 +11,7 @@
 {% set scripts = ['WikiEditor'] %}
 {% set styles = ['editor'] %}
 
-{% set BREADCRUMBS = [(article.subject, article|url),
+{% set BREADCRUMBS = [(article.subject|e, article|url),
                       ('Meldungen', article|url('reports')),
                       ('Neue Meldung', article|url('report_new'))] + BREADCRUMBS|d([]) %}
 

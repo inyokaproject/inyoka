@@ -14,9 +14,9 @@
 
 {% set tmp_crumb = [] %}
 {% for parent in forum.parents|reverse %}
-  {% do tmp_crumb.append((parent.name, parent|url)) %}
+  {% do tmp_crumb.append((parent.name|e, parent|url)) %}
 {% endfor %}
-{% do tmp_crumb.append((forum.name, forum|url)) %}
+{% do tmp_crumb.append((forum.name|e, forum|url)) %}
 {% if not topic %}
   {% do tmp_crumb.append((_('New topic'), forum|url('newtopic'))) %}
 {% else %}
@@ -113,7 +113,7 @@
           <dd>{{ poll_form.options.errors }}</dd>
         {%- endif %}
         {%- for option in options %}
-          <dd class="newtopic_polls_replies">Antwort {{ loop.index }}: <input type="text" name="options" maxlength="250" size="40" value="{{ option }}">
+          <dd class="newtopic_polls_replies">Antwort {{ loop.index }}: <input type="text" name="options" maxlength="250" size="40" value="{{ option|e }}">
             {%- if loop.last %}
               <input type="submit" name="add_option" value="{% trans %}Additional answer{% endtrans %}" id="id_add_option">
             {%- endif -%}

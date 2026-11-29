@@ -10,7 +10,7 @@
 {%- extends 'ikhaya/page.html' %}
 {% from 'macros.html' import render_form, add_user_avatar %}
 
-{% set BREADCRUMBS = [(article.subject, article|url)] + BREADCRUMBS|d([]) %}
+{% set BREADCRUMBS = [(article.subject|e, article|url)] + BREADCRUMBS|d([]) %}
 {% set styles = ['editor']%}
 {% set scripts = ['WikiEditor'] %}
 {% set feed = 'feeds/comments/%s/%%s/20'|format(article.id) %}

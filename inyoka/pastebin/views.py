@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 from inyoka.pastebin.forms import AddPasteForm
@@ -30,8 +31,8 @@ def add(request):
             entry = form.save(request.user)
             description = _('Your entry was successfully saved. You can use '
                             'the following code to include it in your post:')
-            example = '<code>[paste:%(id)d:%(title)s]</code>' % {
-                      'id': entry.id, 'title': entry.title}
+            example = format_html('<code>[paste:{id}:{title}]</code>',
+                      id=entry.id, title=entry.title)
             messages.success(request, (' '.join([description, example])))
             return HttpResponseRedirect(href('pastebin', entry.id))
     else:

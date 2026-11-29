@@ -14,7 +14,7 @@ from django.contrib.auth.mixins import (
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404, HttpResponseRedirect
-from django.utils.html import escape
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.generic import base, edit, list
@@ -36,14 +36,17 @@ class EditMixin:
     def form_valid(self, form):
         model = self.model or self.queryset.query.model
         response = super().form_valid(form)
-        format_args = {'verbose_name': model._meta.verbose_name,
-                       'object_name': escape(str(self.object))}
+
         if self.create:
             message = _('{verbose_name} “{object_name}” was successfully created.')
         else:
             message = _('{verbose_name} “{object_name}” was successfully changed.')
 
-        messages.success(self.request, message.format(**format_args))
+        message = format_html(message,
+                              verbose_name=model._meta.verbose_name,
+                              object_name=str(self.object)
+                              )
+        messages.success(self.request, message)
         return response
 
     def get_success_url(self):
@@ -137,11 +140,12 @@ class BaseDeleteView(edit.BaseDeleteView):
         return HttpResponseRedirect(self.redirect_url)
 
     def form_valid(self, form):
-        format_args = {
-            'verbose_name': self.model._meta.verbose_name,
-            'object_name': escape(str(self.object)),
-        }
-        messages.success(self.request, self.message.format(**format_args))
+        message = format_html(
+            str(self.message),
+            verbose_name=self.model._meta.verbose_name,
+            object_name=str(self.object),
+        )
+        messages.success(self.request, message)
 
         return super().form_valid(form)
 

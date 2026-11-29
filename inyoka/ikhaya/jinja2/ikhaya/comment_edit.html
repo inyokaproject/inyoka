@@ -9,7 +9,7 @@
 {% from 'macros.html' import render_form %}
 
 {% set article = comment.article %}
-{% set BREADCRUMBS = [(article.subject, article|url),
+{% set BREADCRUMBS = [(article.subject|e, article|url),
                       (_('Edit comment'), comment|url('edit'))] + BREADCRUMBS|d([]) %}
 
 {% block ikhaya_content %}

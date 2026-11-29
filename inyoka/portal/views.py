@@ -36,7 +36,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone as dj_timezone
 from django.utils.dates import MONTHS, WEEKDAYS
 from django.utils.decorators import method_decorator
-from django.utils.html import escape
+from django.utils.html import escape, format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
@@ -262,11 +262,11 @@ def register(request):
                                 'to register with another user name or email-address.'))
             else:
                 messages.success(request,
-                    _('The username “%(username)s” was successfully registered. '
-                      'An email with the activation key was sent to '
-                      '“%(email)s”.') % {
-                          'username': escape(user.username),
-                          'email': escape(user.email)})
+                    format_html(_('The username “{username}” was successfully registered. '
+                                  'An email with the activation key was sent to “{email}”.'),
+                          username=user.username,
+                          email=user.email)
+                )
 
             form.fields['captcha'].delete_cached_captcha()  # remove used captcha
             return HttpResponseRedirect(redirect)
@@ -289,9 +289,7 @@ def activate(request, username='', activation_key=''):
     try:
         user = User.objects.get(username__iexact=username)
     except User.DoesNotExist:
-        messages.error(request,
-            _('The user “%(username)s” does not exist.') % {
-                'username': escape(username)})
+        messages.error(request,format_html(_('The user “{username}” does not exist.'), username=username))
         return HttpResponseRedirect(href('portal'))
 
     redirect = is_safe_domain(request.GET.get('next', ''))
@@ -447,8 +445,7 @@ def user_mail(request, username):
                 settings.INYOKA_SYSTEM_USER_EMAIL,
                 [user.email])
             messages.success(request,
-                _('The email to “%(username)s” was sent successfully.')
-                % {'username': escape(username)})
+                format_html(_('The email to “{username}” was sent successfully.'), username=username))
             return HttpResponseRedirect(
                 href('portal', 'user', user.username, 'edit', 'status'))
         else:
@@ -473,8 +470,8 @@ def subscribe_user(request, username):
         # there's no such subscription yet, create a new one
         Subscription(user=request.user, content_object=user).save()
         messages.info(request,
-            _('You will now be notified about activities of “%(username)s”.')
-            % {'username': user.username})
+            format_html(_('You will now be notified about activities of “{username}”.'), username=user.username)
+        )
     return HttpResponseRedirect(url_for(user))
 
 
@@ -489,13 +486,14 @@ def unsubscribe_user(request, username):
         if request.method == 'POST':
             subscription.delete()
             messages.info(request,
-                _('From now on you won’t be notified anymore about activities of '
-                    '“%(username)s”.') % {'username': user.username})
+                format_html(_('From now on you won’t be notified anymore about activities of '
+                    '“{username}”.'), username=user.username)
+            )
         else:
             # ask for confirmation with form in case of GET (CSRF)
             flash_message(request, 'confirm_action_flash.html', {
-                    'message': _('Do you want to unsubscribe from the user '
-                                 '“%(username)s”?') % {'username': user.username},
+                    'message': format_html(_('Do you want to unsubscribe from the user '
+                                 '“{username}”?'), username=user.username),
                     'confirm_label': _('Unsubscribe'),
                     'cancel_label': _('Cancel'),
                     'action_url': request.build_absolute_uri(),
@@ -651,9 +649,9 @@ class UserCPSubscriptions(generic.OrderedListView):
                 d = form.cleaned_data
                 Subscription.objects.delete_list(request.user.id, d['select'])
                 msg = ngettext('A subscription was deleted.',
-                                '%(n)d subscriptions were deleted.',
+                                '{n} subscriptions were deleted.',
                                 len(d['select']))
-                messages.success(request, msg % {'n': len(d['select'])})
+                messages.success(request, format_html(msg, n=len(d['select'])))
 
         if 'mark_read' in request.POST:
             form.fields['select'].choices = [(s.id, '') for s in subscriptions]
@@ -661,9 +659,9 @@ class UserCPSubscriptions(generic.OrderedListView):
                 d = form.cleaned_data
                 Subscription.objects.mark_read_list(request.user.id, d['select'])
                 msg = ngettext('A subscription was marked as read.',
-                                '%(n)d subscriptions were marked as read.',
+                                '{n} subscriptions were marked as read.',
                                 len(d['select']))
-                messages.success(request, msg % {'n': len(d['select'])})
+                messages.success(request, format_html(msg, n=len(d['select'])))
 
         return HttpResponseRedirect(href('portal', 'usercp', 'subscriptions'))
 
@@ -734,8 +732,8 @@ def user_edit_profile(request, username):
         if form.is_valid():
             user = form.save(request)
             messages.success(request,
-                _('The profile of “%(username)s” was changed successfully')
-                % {'username': escape(user.username)})
+                format_html(_('The profile of “{username}” was changed successfully'), username=user.username)
+            )
             # redirect to the new username if given
             if user.username != username:
                 return HttpResponseRedirect(href('portal', 'user', user.username, 'edit', 'profile'))
@@ -793,8 +791,8 @@ def user_edit_settings(request, username):
                 user.settings[key] = data[key]
             user.save()
             messages.success(request,
-                _('The setting of “%(username)s” were successfully changed.')
-                % {'username': escape(user.username)})
+                format_html(_('The setting of “{username}” were successfully changed.'),
+                 username=user.username))
     return {
         'user': user,
         'form': form
@@ -818,8 +816,9 @@ def user_edit_status(request, username):
             if user.status != User.STATUS_ACTIVE:
                 user.groups.clear()
             messages.success(request,
-                _('The state of “%(username)s” was successfully changed.')
-                % {'username': escape(user.username)})
+                format_html(_('The state of “{username}” was successfully changed.'),
+                 username=user.username)
+            )
 
     if not user.is_inactive:
         activation_link = None
@@ -849,8 +848,9 @@ def user_edit_groups(request, username):
         if form.is_valid():
             form.save()
             messages.success(request,
-                _('The groups of “%(username)s” were successfully changed.')
-                % {'username': escape(user.username)})
+                format_html(_('The groups of “{username}” were successfully changed.'),
+                username=user.username)
+            )
         else:
             generic.trigger_fix_errors_message(request)
     return {
@@ -875,9 +875,9 @@ def user_new(request):
                 password=data['password'],
                 send_mail=data['authenticate'])
             messages.success(request,
-                _('The user “%(username)s” was successfully created. '
-                  'You can now edit more details.')
-                % {'username': escape(data['username'])})
+                format_html(_('The user “{username}” was successfully created. '
+                  'You can now edit more details.'),
+                username=data['username']))
             return HttpResponseRedirect(href('portal', 'user',
                         escape(data['username']), 'edit'))
         else:
@@ -896,8 +896,8 @@ def admin_resend_activation_mail(request, username: str):
 
     if not user.is_inactive:
         messages.error(request,
-            _('The account of “%(username)s” was already activated.')
-            % {'username': user.username})
+            format_html(_('The account of “{username}” was already activated.'), username=user.username)
+        )
     else:
         send_activation_mail(user)
         messages.success(request,
@@ -939,9 +939,9 @@ def privmsg(request, folder=None, entry_id=None, page=1, one_page=False):
             d = form.cleaned_data
             PrivateMessageEntry.delete_list(request.user.id, d['delete'])
             msg = ngettext('A message was deleted.',
-                            '%(n)d messages were deleted.',
+                            '{n} messages were deleted.',
                             len(d['delete']))
-            messages.success(request, msg % {'n': len(d['delete'])})
+            messages.success(request, format_html(msg, n=len(d['delete'])))
             entries = [s for s in entries if str(s.id) not in d['delete']]
             cache.delete(f'portal/pm_count/{request.user.id}')
             return HttpResponseRedirect(href('portal', 'privmsg',
@@ -1039,10 +1039,10 @@ def privmsg_new(request, username=None):
                     request.user.banned_until = None
                     request.user.save(update_fields=['status', 'banned_until'])
                     messages.info(request,
-                        _('You were automatically banned because we suspect '
+                        format_html(_('You were automatically banned because we suspect '
                           'you are sending spam. If this ban is not '
-                          'justified, contact us at %(email)s')
-                        % {'email': settings.INYOKA_CONTACT_EMAIL})
+                          'justified, contact us at {email}'),
+                        email=settings.INYOKA_CONTACT_EMAIL))
                     auth.logout(request)
                     return HttpResponseRedirect(href('portal'))
 
@@ -1064,8 +1064,8 @@ def privmsg_new(request, username=None):
                     recipients.update(users)
                 except Group.DoesNotExist:
                     messages.error(request,
-                        _('The group “%(group)s” does not exist.')
-                        % {'group': escape(group)})
+                        format_html(_('The group “{group}” does not exist.'), group=group)
+                    )
                     return HttpResponseRedirect(href('portal', 'privmsg'))
 
             try:
@@ -1089,8 +1089,8 @@ def privmsg_new(request, username=None):
             except User.DoesNotExist:
                 recipients = None
                 messages.error(request,
-                    _('The user “%(username)s” does not exist.')
-                    % {'username': escape(recipient)})
+                    format_html(_('The user “{username}” does not exist.'), username=recipient)
+                )
 
             if recipients:
                 msg = PrivateMessage()
@@ -1170,8 +1170,8 @@ class MemberlistView(generic.ListView):
             user = User.objects.get_by_username_or_email(name)
         except User.DoesNotExist:
             messages.error(request,
-                _('The user “%(username)s” does not exist.')
-                % {'username': escape(name)})
+                format_html(_('The user “{username}” does not exist.'), username=name)
+            )
             return HttpResponseRedirect(request.build_absolute_uri())
         else:
             return HttpResponseRedirect(user.get_absolute_url('admin'))
@@ -1235,7 +1235,8 @@ def group_new(request):
         if form.is_valid():
             group = form.save()
             messages.success(request,
-                _('The group “%s” was created successfully.') % group.name)
+                format_html(_('The group “{group}” was created successfully.'), group=group.name)
+            )
             return HttpResponseRedirect(href('portal', 'group', group.name, 'edit'))
     return {
         'form': form,
@@ -1250,8 +1251,8 @@ def group_edit(request, name):
         group = Group.objects.get(name=name)
     except Group.DoesNotExist:
         messages.error(request,
-            _('The group “%(group)s” does not exist.')
-            % {'group': escape(name)})
+            format_html(_('The group “{group}” does not exist.'), group=name)
+        )
         return HttpResponseRedirect(href('portal', 'groups'))
 
     if request.method == 'POST':
@@ -1259,7 +1260,8 @@ def group_edit(request, name):
         if form.is_valid():
             form.save()
             messages.success(request,
-                _('The group “%s” was changed successfully.') % group.name)
+                format_html(_('The group “{group}” was changed successfully.'), group=group.name)
+            )
             return HttpResponseRedirect(href('portal', 'group', group.name, 'edit'))
     else:
         form = EditGroupForm(instance=group)
@@ -1281,7 +1283,8 @@ def group_edit_global_permissions(request, name):
         if form.is_valid():
             form.save()
             messages.success(request,
-                _('The group “%s” was changed successfully.') % group.name)
+                format_html(_('The group “{group}” was changed successfully.'), group=group.name)
+            )
             return HttpResponseRedirect(href('portal', 'group', group.name, 'edit', 'global_permissions'))
     else:
         form = GroupGlobalPermissionForm(instance=group)
@@ -1302,7 +1305,8 @@ def group_edit_forum_permissions(request, name):
         if form.is_valid():
             form.save()
             messages.success(request,
-                _('The group “%s” was changed successfully.') % group.name)
+                format_html(_('The group “{group}” was changed successfully.'), group=group.name)
+            )
             return HttpResponseRedirect(href('portal', 'group', group.name, 'edit', 'forum_permissions'))
     else:
         form = GroupForumPermissionForm(instance=group)
@@ -1571,10 +1575,10 @@ def page_edit(request, page=None):
             if 'send' in request.POST:
                 page = form.save()
                 if new:
-                    msg = _('The page “%(page)s” was created successfully.')
+                    msg = _('The page “{page}” was created successfully.')
                 else:
-                    msg = _('The page “%(page)s” was changed successfully.')
-                messages.success(request, msg % {'page': page.title})
+                    msg = _('The page “{page}” was changed successfully.')
+                messages.success(request, format_html(msg, page=page.title))
                 return HttpResponseRedirect(href('portal', page.key))
     else:
         form = EditStaticPageForm(instance=page)
@@ -1755,7 +1759,7 @@ def ticket_list(request, page=1):
                         '%(count)d ticket closed.',
                         '%(count)d tickets closed.',
                         closed_count
-                    ) % {'count': closed_count}
+                    ) % {'count': int(closed_count)}
                 )
                 return HttpResponseRedirect(href('portal', 'tickets', 'list'))
     else:

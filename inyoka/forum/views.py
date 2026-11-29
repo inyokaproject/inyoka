@@ -21,6 +21,7 @@ from django.db.models.functions import Now
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone as dj_timezone
+from django.utils.html import conditional_escape, format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.generic import CreateView, DetailView, UpdateView
@@ -341,7 +342,8 @@ def handle_polls(request, topic, poll_ids):
             option.save()
         poll_form = AddPollForm()
         poll_options = ['', '']
-        messages.success(request, _('The poll “%(poll)s” was added.') % {'poll': poll.question})
+        message = format_html(_('The poll “{poll}” was added.'), poll=poll.question)
+        messages.success(request, message)
         poll_ids.append(poll.id)
     elif 'add_option' in request.POST:
         poll_options.append('')
@@ -355,7 +357,7 @@ def handle_polls(request, topic, poll_ids):
         else:
             messages.info(
                 request,
-                _('The poll “%(poll)s” was removed.') % {'poll': poll.question}
+                format_html(_('The poll “{poll}” was removed.'), poll=poll.question)
             )
             if topic is not None:
                 topic.has_poll = Poll.objects \
@@ -402,28 +404,31 @@ def handle_attachments(request, post, att_ids):
                 comment=d['comment']
             )
             if not attachment:
-                messages.error(request, _('The attachment “%(attachment)s” does already exist.')
-                               % {'attachment': att_name})
+                messages.error(request,
+                               format_html(_('The attachment “{attachment}” does already exist.'), attachment=att_name)
+                )
             else:
                 attachments.append(attachment)
                 att_ids.append(attachment.id)
-                messages.success(request, _('The attachment “%(attachment)s” was added '
-                                 'successfully.') % {'attachment': att_name})
+                messages.success(request,
+                                 format_html(_('The attachment “{attachment}” was added successfully.'),
+                                 attachment=att_name)
+                )
 
     elif 'delete_attachment' in request.POST:
         id = int(request.POST['delete_attachment'])
         matching_attachments = [a for a in attachments if a.id == id]
         if not matching_attachments:
-            messages.info(request, _('The attachment with the ID “%(id)d” does not exist.')
-                          % {'id': id}, False)
+            messages.info(request, format_html(_('The attachment with the ID “{id}” does not exist.'), id=id))
         else:
             attachment = matching_attachments[0]
             attachment.delete()
             attachments.remove(attachment)
             if attachment.id in att_ids:
                 att_ids.remove(attachment.id)
-            messages.info(request, _('The attachment “%(attachment)s” was deleted.')
-                          % {'attachment': attachment.name}, False)
+            messages.info(request,
+                          format_html(_('The attachment “{attachment}” was deleted.'), attachment=attachment.name)
+            )
     return attach_form, attachments
 
 
@@ -456,19 +461,20 @@ def edit(request, forum_slug=None, topic_slug=None, post_id=None,
         try:
             page = Page.objects.get(name=norm_page_name)
         except Page.DoesNotExist:
-            messages.error(request, _('The article “%(article)s” does not exist. However, you '
-                           'can create it now.') % {'article': norm_page_name})
+            messages.error(request,
+                           format_html(_('The article “{article}” does not exist. However, you '
+                           'can create it now.'), article=norm_page_name)
+            )
             return HttpResponseRedirect(href('wiki', norm_page_name))
         forum_slug = settings.WIKI_DISCUSSION_FORUM
         messages.info(
-            request, _(
-                'No discussion is linked yet to the article “%(article)s”. '
-                'You can create a discussion now or <a href="%(link)s">link '
-                'an existing topic</a> to the article.'
-            ) % {
-                'article': page_name,
-                'link': url_for(page, 'discussion')
-            }
+            request, format_html(_(
+                'No discussion is linked yet to the article “{article}”. '
+                'You can create a discussion now or <a href="{link}">link '
+                'an existing topic</a> to the article.'),
+                article=page_name,
+                link=url_for(page, 'discussion')
+            )
         )
     if topic_slug:
         topic = Topic.objects.get(slug=topic_slug)
@@ -483,8 +489,8 @@ def edit(request, forum_slug=None, topic_slug=None, post_id=None,
         locked = post.lock(request)
         if locked:
             messages.error(request,
-                _('This post is currently being edited by “%(user)s”!')
-                % {'user': locked})
+                           format_html(_('This post is currently being edited by “{user}”!'), user=locked)
+            )
         topic = post.topic
         forum = topic.forum
         firstpost = post.id == topic.first_post_id
@@ -815,15 +821,16 @@ def _generate_subscriber(cls, obj_slug, subscriptionkw, flasher):
     @login_required
     def subscriber(request, **kwargs):
         """
-        If the user has already subscribed to this %s, it just redirects.
+        If the user has already subscribed to this `obj_slug`, it just redirects.
         If there isn't such a subscription, a new one is created.
-        """ % obj_slug
+        """
         slug = kwargs[obj_slug]
         try:
             obj = cls.objects.get(slug=slug)
         except ObjectDoesNotExist:
             messages.error(request,
-                _('There is no “%(slug)s” anymore.') % {'slug': slug})
+                format_html(_('There is no “{slug}” anymore.'), slug=slug)
+            )
             return HttpResponseRedirect(href('forum'))
 
         if isinstance(obj, Topic):
@@ -852,15 +859,16 @@ def _generate_unsubscriber(cls, obj_slug, subscriptionkw, flasher, page=1):
     """
     @login_required
     def unsubscriber(request, **kwargs):
-        """ If the user has already subscribed to this %s, this view removes it.
-        """ % obj_slug
+        """
+        If the user has already subscribed to this `obj_slug`, this view removes it.
+        """
         slug = kwargs[obj_slug]
         try:
             obj = cls.objects.get(slug=slug)
         except ObjectDoesNotExist:
             messages.error(
                 request,
-                _('There is no “%(slug)s” anymore.') % {'slug': slug}
+                format_html(_('There is no “{slug}” anymore.'), slug=str(slug))
             )
             return HttpResponseRedirect(href('forum'))
 
@@ -871,7 +879,7 @@ def _generate_unsubscriber(cls, obj_slug, subscriptionkw, flasher, page=1):
         else:
             # there's already a subscription for this forum, remove it
             subscription.delete()
-            messages.info(request, flasher)
+            messages.info(request, conditional_escape(flasher))
         # redirect the user to the page he last watched
         if request.GET.get('next', False) and is_safe_domain(request.GET['next']):
             return HttpResponseRedirect(request.GET['next'])
@@ -1151,9 +1159,10 @@ def restore_post(request, post_id):
     if not request.user.has_perm('forum.moderate_forum', post.topic.forum):
         return abort_access_denied(request)
     post.show(change_post_counter=post.topic.forum.user_count_posts)
-    messages.success(request,
-        _('The post by “%(user)s” was made visible.')
-        % {'user': post.author.username})
+    messages.success(
+        request,
+        format_html(_('The post by “{user}” was made visible.'), user=post.author.username)
+    )
     return HttpResponseRedirect(url_for(post))
 
 
@@ -1194,7 +1203,7 @@ def delete_post(request, post_id, action='hide'):
             post.hide(change_post_counter=topic.forum.user_count_posts)
             messages.success(
                 request,
-                _('The post by “%(user)s” was hidden.') % {'user': post.author.username}
+                format_html(_('The post by “{user}” was hidden.'), user=post.author.username)
             )
             return HttpResponseRedirect(url_for(post))
         elif action == 'delete':
@@ -1202,7 +1211,7 @@ def delete_post(request, post_id, action='hide'):
             post.delete()
             messages.success(
                 request,
-                _('The post by “%(user)s” was deleted.') % {'user': post.author.username}
+                format_html(_('The post by “{user}” was deleted.'), user=post.author.username)
             )
             page = max(0, position) // POSTS_PER_PAGE + 1
             url = href('forum', 'topic', topic.slug, *(page != 1 and (page,) or ()))
@@ -1277,7 +1286,8 @@ def restore_topic(request, topic_slug):
     topic.hidden = False
     topic.save()
     messages.success(request,
-        _('The topic “%(topic)s” was restored.') % {'topic': topic.title})
+            format_html(_('The topic “{topic}” was restored.'), topic=topic.title)
+    )
     topic.forum.invalidate_topic_cache()
     return HttpResponseRedirect(url_for(topic))
 
@@ -1313,16 +1323,17 @@ def delete_topic(request, topic_slug, action='hide'):
                 redirect = url_for(topic)
                 messages.success(
                     request,
-                    _('The topic “%(topic)s” was hidden.') % {'topic': topic.title}
+                    format_html(_('The topic “{topic}” was hidden.'), topic=topic.title)
                 )
 
             elif action == 'delete':
                 send_deletion_notification(request.user, topic, request.POST.get('reason', None))
                 topic.delete()
                 redirect = url_for(topic.forum)
-                messages.success(request,
-                    _('The topic “%(topic)s” was deleted successfully.')
-                    % {'topic': topic.title})
+                messages.success(
+                    request,
+                    format_html(_('The topic “{topic}” was deleted successfully.'), topic=topic.title)
+                )
 
             topic.forum.invalidate_topic_cache()
             return HttpResponseRedirect(redirect)
@@ -1491,9 +1502,10 @@ def markread(request, slug=None):
         forum = get_object_or_404(Forum, slug=slug)
         forum.mark_read(user)
         user.save()
-        messages.success(request,
-            _('The forum “%(forum)s” was marked as read.') %
-            {'forum': forum.name})
+        messages.success(
+            request,
+            format_html(_('The forum “{forum}” was marked as read.'), forum=forum.name)
+        )
         return HttpResponseRedirect(url_for(forum))
     else:
         mark_all_forums_read(user)
