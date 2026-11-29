@@ -25,6 +25,16 @@ Inyoka Changelog
    -----------
 
 
+1.52.16 (2026-11-29)
+====================
+
+🔒 Security
+-----------
+
+* Fix multiple XSS vulnerabilities
+* See GHSA-grcv-6h78-79x9 for an example. Thanks kta1kri for reporting!
+
+
 1.52.15 (2026-11-14)
 ====================
 
@@ -32,7 +42,7 @@ Deployment notes
 ----------------
 
 #. Update requirements
- 
+
 🐛 Fixes
 --------
 
