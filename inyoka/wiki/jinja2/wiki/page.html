@@ -13,7 +13,7 @@
 {% set tmp_crumb = [(_('Wiki'), href('wiki'))] %}
 {% if page %}
   {% for part in page.trace %}
-    {% set description = part.split('/')[-1] %}
+    {% set description = part.split('/')[-1]|e %}
     {% do tmp_crumb.append((description, href('wiki', part))) %}
   {% endfor %}
 

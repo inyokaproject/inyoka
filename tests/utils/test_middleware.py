@@ -169,6 +169,6 @@ class TestAuthMiddleware(TestCase):
         self.assertEqual(request.user, self.anonymous_user)
         self.assertNotIn('_auth_user_id', request.session)
         self.assertEqual(
-            ['The user “deleted-user” deleted his profile. Your session has ended.'],
+            ['Your profile is deleted. Thus, your session has ended.'],
             [m.message for m in get_messages(request)],
         )

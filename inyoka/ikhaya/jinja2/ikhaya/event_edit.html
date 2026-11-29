@@ -15,7 +15,7 @@
 {% if not event %}
   {% do tmp_crumb.append((_('Add'), href('ikhaya', 'event', 'new'))) %}
 {% else %}
-  {% set tmp_crumb = tmp_crumb + [(event.name, event|url), (_('Edit'), event|url('edit'))] %}
+  {% set tmp_crumb = tmp_crumb + [(event.name|e, event|url), (_('Edit'), event|url('edit'))] %}
 {% endif %}
 {% set BREADCRUMBS = tmp_crumb + BREADCRUMBS|d([]) %}
 

@@ -20,7 +20,7 @@ from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.template.defaulttags import GroupedResult
 from django.template.loader import render_to_string
-from django.utils.html import escape, smart_urlquote
+from django.utils.html import format_html, smart_urlquote
 from django.utils.translation import gettext as _
 from django.views.generic import ListView, WeekArchiveView
 
@@ -138,8 +138,9 @@ def suggest(request):
                           settings.INYOKA_SYSTEM_USER_EMAIL,
                           [user.email])
 
-            messages.success(request, _('The blog “%(title)s” was suggested.')
-                             % {'title': escape(form.cleaned_data['name'])})
+            messages.success(request,
+                             format_html(_('The blog “%(title)s” was suggested.'),
+                                         title=form.cleaned_data['name']))
             return HttpResponseRedirect(href('planet'))
     else:
         form = SuggestBlogForm()
@@ -208,10 +209,10 @@ def hide_entry(request, id):
             entry.hidden_by = request.user if entry.hidden else None
             entry.save()
             if entry.hidden:
-                msg = _('The entry “%(title)s” was successfully hidden.')
+                msg = _('The entry “{title}” was successfully hidden.')
             else:
-                msg = _('The entry “%(title)s” was successfully restored.')
-            messages.success(request, msg % {'title': entry.title})
+                msg = _('The entry “{title}” was successfully restored.')
+            messages.success(request, format_html(msg, title=entry.title))
     else:
         flash_message(request, 'planet/hide_entry.html', {'entry': entry})
     return HttpResponseRedirect(href('planet'))

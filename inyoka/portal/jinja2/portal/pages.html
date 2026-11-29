@@ -26,7 +26,7 @@
     {%- for page in pages %}
       <tr>
         <td class="pagekey"><a href="{{ page|url }}">{{ page.key }}</a></td>
-        <td class="title">{{ page.title }}</td>
+        <td class="title">{{ page.title|e }}</td>
         <td class="actions">
           <a href="{{ page|url('edit') }}">{% trans %}Edit{% endtrans %}</a>
           <a href="{{ page|url('delete') }}">{% trans %}Delete{% endtrans %}</a>

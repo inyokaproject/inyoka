@@ -10,7 +10,7 @@
 #}
 {%- extends 'pastebin/page.html' %}
 
-{% set BREADCRUMBS = [(entry.title, entry|url)] + BREADCRUMBS|d([]) %}
+{% set BREADCRUMBS = [(entry.title|e, entry|url)] + BREADCRUMBS|d([]) %}
 {% set styles = ['highlight'] %}
 {% set scripts = ['Pastebin'] %}
 

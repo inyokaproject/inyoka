@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Inyoka\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-10-17 17:20+0200\n"
+"POT-Creation-Date: 2026-11-29 11:22+0100\n"
 "PO-Revision-Date: 2023-11-12 16:29+0100\n"
 "Last-Translator: Christoph Volkert <>\n"
 "Language: de_DE\n"
@@ -190,13 +190,9 @@ msgstr "Die von dir angegebene E-Mail-Adresse gehört zu einem  Anbieter, den wi
 msgid "The server cannot or will not process your request due to an apparent client error (e.g., malformed request syntax or too large size)."
 msgstr "Der Server kann oder wird Ihre Anfrage aufgrund eines offensichtlichen Client-Fehlers nicht verarbeiten (z. B. fehlerhafte Anfragesyntax oder zu großer Umfang)"
 
-#, python-format
-msgid "The user “%(name)s” deleted his profile. Your session has ended."
-msgstr "Der Benutzer „%(name)s“ hat sein Profil gelöscht. Du wurdest darum abgemeldet."
-
-#, python-format
-msgid "The user “%(name)s” was banned. Your session has ended."
-msgstr "Der Benutzer „%(name)s“ wurde gesperrt und dadurch deine Sitzung beendet."
+#, python-brace-format
+msgid "The user “{name}” was banned. Your session has ended."
+msgstr "Der Benutzer „{name}“ wurde gesperrt und dadurch deine Sitzung beendet."
 
 msgid "This may be because you are not logged in."
 msgstr "Das könnte daran liegen, dass du nicht angemeldet bist."
@@ -247,6 +243,9 @@ msgstr "Du hast ein unsichtbares Feld ausgefüllt und wurdest deshalb als Bot id
 
 msgid "Your post contains forbidden content"
 msgstr "Dein Post enthält nicht-erlaubten Inhalt"
+
+msgid "Your profile is deleted. Thus, your session has ended."
+msgstr "Dein Profil wurde gelöscht. Du wurdest darum abgemeldet."
 
 #, python-format
 msgid "Your signature can only contain up to %(num)d lines"

@@ -13,7 +13,7 @@
 {% if not category %}
   {% set BREADCRUMBS = [(_('Create category'), href('ikhaya', 'category', 'new'))] + BREADCRUMBS|d([]) %}
 {% else %}
-  {% set BREADCRUMBS = [(category.name, category|url),
+  {% set BREADCRUMBS = [(category.name|e, category|url),
                         (_('Edit'), category|url('edit'))] + BREADCRUMBS|d([]) %}
 {% endif %}
 

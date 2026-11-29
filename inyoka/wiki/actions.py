@@ -25,7 +25,7 @@ from django.db import models, transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.utils import timezone as dj_timezone
-from django.utils.html import escape
+from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext as _
 
 from inyoka.markup.base import RenderContext, parse
@@ -125,10 +125,9 @@ def do_show(request, name, rev=None, allow_redirect=True):
             return HttpResponseRedirect(url_for(page, action='show_no_redirect'))
 
         messages.info(request,
-            _('Redirected from “<a href="%(link)s">%(title)s</a>”.') % {
-                'link': escape(url_for(page, action='show_no_redirect')),
-                'title': escape(page.title)
-            }
+            format_html(_('Redirected from “<a href="{link}">{title}</a>”.'),
+                link=url_for(page, action='show_no_redirect'),
+                title=page.title)
         )
         return HttpResponseRedirect(href('wiki', redirect, _anchor=anchor))
     if page.rev.deleted:
@@ -258,8 +257,8 @@ def do_revert(request, name, rev=None):
                                            request.META.get('REMOTE_ADDR'))
             page.last_rev = new_revision
             messages.success(request,
-                             _('“%(title)s” was reverted successfully') % {
-                                 'title': escape(page.rev.title)})
+                             format_html(_('“{title}” was reverted successfully'), title=page.rev.title)
+            )
             url = url_for(page)
     else:
         flash_message(request, 'wiki/action_revert.html', {'page': page})
@@ -290,15 +289,19 @@ def _rename(request, page, new_name, force=False, new_text=None):
     conflicting = new_page_attachments.intersection(old_page_attachments)
 
     if conflicting and not force:
-        linklist = ', '.join('<a href="%s">%s</a>' %
-            (join_pagename(new_name, name), name.split('/')[-1])
-            for name in conflicting)
+        linklist = format_html_join(
+            ', ',
+            '<a href="{}">{}</a>',
+            ((join_pagename(new_name, name), name.split('/')[-1]) for name in conflicting)
+        )
         messages.error(request,
-            _('These attachments are already attached to the new page name: %(names)s. '
+            format_html(_('These attachments are already attached to the new page name: {names}. '
               'Please make sure that they are not required anymore. '
-              '<a href="%(link)s">Force rename and deletion of conflicting attachments</a>,') % {
-                  'names': linklist,
-                  'link': url_for(page, action='rename', force=True)})
+              '<a href="{link}">Force rename and deletion of conflicting attachments</a>,'),
+                  names=linklist,
+                  link=url_for(page, action='rename', force=True)
+            )
+        )
         return False
 
     elif conflicting and force:
@@ -424,7 +427,7 @@ def do_create(request, name=None):
                                            remote_addr=request.META.get('REMOTE_ADDR'),
                                            text=text)
             msg = _('The page <a href="{link}">{name}</a> has been created.')
-            messages.success(request, msg.format(link=url_for(new_page),
+            messages.success(request, format_html(msg, link=url_for(new_page),
                                                  name=name))
             return HttpResponseRedirect(url_for(new_page, action='edit'))
     else:
@@ -473,9 +476,9 @@ def do_edit(request, name, rev=None):
             msg = _('The given revision does not exist for this article, '
                     'using last revision instead.')
             url = href('wiki', name, 'a', 'edit')
-        else:
-            msg = _('The article „{name}“ does not exist, you can '
-                    'try to create it now.').format(name=name)
+        else: # TODO test
+            msg = format_html(_('The article „{name}“ does not exist, you can '
+                    'try to create it now.'), name=name)
             url = href('wiki', 'wiki', 'create', name)
         messages.info(request, msg)
         return HttpResponseRedirect(url)
@@ -539,7 +542,7 @@ def do_delete(request, name):
     page = Page.objects.get_by_name(name, raise_on_deleted=True)
     if request.method == 'POST':
         if 'cancel' in request.POST:
-            messages.info(request, 'Canceled.')
+            messages.info(request, _('Canceled.'))
         else:
             page.edit(user=request.user, deleted=True,
                       remote_addr=request.META.get('REMOTE_ADDR'),
@@ -601,8 +604,9 @@ def do_mv_baustelle(request, name):
                     return HttpResponseRedirect(url_for(page))
             else:
                 messages.error(request,
-                    'In der Baustelle befindet sich bereits eine Seite '
-                    'mit dem Namen „%s”.' % data['new_name'])
+                    format_html('In der Baustelle befindet sich bereits eine Seite '
+                    'mit dem Namen „{name}”.', name=data['new_name'])
+                )
                 return HttpResponseRedirect(url_for(page))
 
             # Create copy (and include box)
@@ -613,10 +617,9 @@ def do_mv_baustelle(request, name):
                     note='Kopie; Original in der Baustelle')
 
             messages.success(request,
-                'Seite erfolgreich in die Baustelle verschoben - ggf. '
-                '<a href="%(link)s">Zugriffsrechte</a> anpassen' % {
-                    'link': escape(href('wiki', 'Wiki/ACL/All-in-One'))
-                }
+                format_html('Seite erfolgreich in die Baustelle verschoben - ggf. '
+                '<a href="{link}">Zugriffsrechte</a> anpassen',
+                    link=href('wiki', 'Wiki/ACL/All-in-One'))
             )
             return HttpResponseRedirect(url_for(page))
 
@@ -660,7 +663,8 @@ def do_mv_discontinued(request, name):
                     return HttpResponseRedirect(url_for(page))
             else:
                 messages.error(request,
-                    'Die Seite „%s” existiert bereits.' % new_name)
+                    format_html('Die Seite „{page_name}” existiert bereits.', page_name=new_name)
+                )
                 return HttpResponseRedirect(url_for(page))
             messages.success(request,
                 'Seite wurde erfolgreich verschoben.')
@@ -729,10 +733,9 @@ def do_mv_back(request, name):
                 return HttpResponseRedirect(url_for(page))
 
             messages.success(request,
-                'Seite erfolgreich ins Wiki verschoben - ggf. '
-                '<a href="%(link)s">Zugriffsrechte</a> anpassen' % {
-                    'link': escape(href('wiki', 'Wiki/ACL/All-in-One'))
-                }
+                format_html('Seite erfolgreich ins Wiki verschoben - ggf. '
+                '<a href="{link}">Zugriffsrechte</a> anpassen',
+                link=href('wiki', 'Wiki/ACL/All-in-One'))
             )
             return HttpResponseRedirect(url_for(page))
     else:

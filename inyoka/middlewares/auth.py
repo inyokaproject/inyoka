@@ -12,7 +12,7 @@ import uuid
 from django.contrib import auth, messages
 from django.utils.crypto import constant_time_compare
 from django.utils.deprecation import MiddlewareMixin
-from django.utils.html import escape
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 from inyoka.portal.user import User
@@ -47,12 +47,11 @@ class AuthMiddleware(MiddlewareMixin):
         if user.is_banned or user.is_deleted:
             if user.is_banned:
                 messages.error(request,
-                    _('The user “%(name)s” was banned. Your session has ended.') % {
-                        'name': escape(user.username)})
+                    format_html(_('The user “{name}” was banned. Your session has ended.'),
+                        name=user.username))
             elif user.is_deleted:
                 messages.error(request,
-                    _('The user “%(name)s” deleted his profile. '
-                        'Your session has ended.') % {'name': escape(user.username)})
+                    _('Your profile is deleted. Thus, your session has ended.'))
 
             request.session.pop('_auth_user_id', None)
             user = User.objects.get_anonymous_user()

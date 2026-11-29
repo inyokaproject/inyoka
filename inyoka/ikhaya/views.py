@@ -21,7 +21,7 @@ from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils import timezone as dj_timezone
 from django.utils.dates import MONTHS
-from django.utils.html import escape
+from django.utils.html import conditional_escape, format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -260,22 +260,22 @@ def article_delete(request, year, month, day, slug):
         if 'unpublish' in request.POST:
             article.public = False
             article.save()
-            messages.info(request,
-                _('The publication of the article '
-                  '“<a href="%(link)s">%(title)s</a>” has been revoked.')
-                % {'link': escape(url_for(article, 'show')),
-                   'title': escape(article.subject)})
+            msg = format_html(_('The publication of the article “<a href="{link}">{title}</a>” has been revoked.'),
+                              link=url_for(article, 'show'), title=article.subject)
+            messages.info(request, msg)
         elif 'cancel' in request.POST:
             messages.info(request,
-                _('Deletion of the article “<a href="%(link)s">%(title)s</a>” '
-                  'was canceled.')
-                % {'link': escape(url_for(article, 'show')),
-                   'title': escape(article.subject)})
+                format_html(
+                    _('Deletion of the article “<a href="{link}">{title}</a>” was canceled.'),
+                    link=url_for(article, 'show'), title=article.subject
+                )
+            )
         else:
             article.delete()
-            messages.success(request,
-                _('The article “%(title)s” was deleted.')
-                % {'title': escape(article.subject)})
+            messages.success(
+                request,
+                format_html(_('The article “{title}” was deleted.'), title=article.subject)
+            )
     else:
         flash_message(request, 'ikhaya/article_delete.html',{'article': article})
 
@@ -302,9 +302,10 @@ def article_edit(request, year=None, month=None, day=None, slug=None,
 
         locked = article.lock(request)
         if locked:
-            messages.error(request,
-                _('This article is currently being edited by “%(user)s”!')
-                % {'user': locked})
+            messages.error(
+                request,
+                format_html('This article is currently being edited by “{user}”!', user=locked)
+            )
 
     if request.method == 'POST':
         if article and article.public:
@@ -322,14 +323,14 @@ def article_edit(request, year=None, month=None, day=None, slug=None,
                     Suggestion.objects.delete([suggestion_id])
                 if new:
                     messages.success(request,
-                        _('The article “%(title)s” was created.')
-                        % {'title': escape(article.subject)})
+                        format_html(_('The article “{title}” was created.'), title=article.subject)
+                    )
                     return HttpResponseRedirect(url_for(article, 'edit'))
                 else:
                     messages.success(
                         request,
-                        _('The article “{title}” was saved.').format(
-                            title=escape(article.subject)))
+                        format_html(_('The article “{title}” was saved.'), title=article.subject)
+                    )
 
                     return HttpResponseRedirect(url_for(article))
         elif 'preview' in request.POST:
@@ -451,7 +452,7 @@ def _change_report_status(request, report_id, action, msg):
         report.solved = False
     report.save()
     cache.delete('ikhaya/reported_article_count')
-    messages.success(request, msg)
+    messages.success(request, conditional_escape(msg))
     return HttpResponseRedirect(url_for(report))
 
 
@@ -544,7 +545,7 @@ def _change_comment_status(request, comment_id, hide, msg):
     c = Comment.objects.get(id=comment_id)
     c.deleted = hide
     c.save()
-    messages.success(request, msg)
+    messages.success(request, conditional_escape(msg))
     return HttpResponseRedirect(url_for(c.article))
 
 
@@ -579,8 +580,8 @@ def suggest_assign_to(request, suggestion, username):
         suggestion = Suggestion.objects.get(id=suggestion)
     except Suggestion.DoesNotExist:
         messages.error(request,
-            _('The suggestion “%(title)s” does not exist.')
-            % {'title': suggestion})
+                       format_html(_('The suggestion “{title}” does not exist.'), title=str(suggestion))
+                       )
         return HttpResponseRedirect(href('ikhaya', 'suggestions'))
     if username == '-':
         suggestion.owner = None
@@ -776,9 +777,9 @@ def event_edit(request, pk=None):
             messages.error(request, _('Parameter "copy_from" is not a number.'))
         except Event.DoesNotExist:
             messages.error(request,
-                _('The event with the id %(id)s could not be used as draft '
-                  'for a new event because it does not exist.')
-                % {'id': escape(request.GET['copy_from'])})
+                format_html(_('The event with the id {id} could not be used as draft '
+                  'for a new event because it does not exist.'),
+                            id=request.GET['copy_from']))
         else:
             fields = ('name', 'changed', 'created', 'start',
                       'end', 'description', 'author_id',
