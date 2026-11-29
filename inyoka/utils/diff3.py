@@ -15,7 +15,6 @@ import heapq
 import itertools
 import re
 
-from django.utils.html import escape
 from django.utils.translation import gettext as _
 
 DEFAULT_MARKERS = (
@@ -351,7 +350,7 @@ class DiffRenderer:
         """
         :param udiff:   a text in udiff format
         """
-        self.lines = [escape(line) for line in udiff.splitlines()]
+        self.lines = [line for line in udiff.splitlines()]
 
     def _extract_rev(self, line1, line2):
         """Extract the filename and revision hint from a line."""

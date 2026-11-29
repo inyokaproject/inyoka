@@ -199,7 +199,9 @@
 
           {% if MESSAGES %}
             {% for message in MESSAGES %}
-              <div class="message {{ message.tags }}">{{ message }}</div>
+              <div class="message {{ message.tags }}">
+                {{ message|safe }}{# sometimes contains HTML forms #}
+              </div>
             {% endfor %}
           {% endif %}
 
@@ -243,11 +245,11 @@
 
     <script>
     /*<![CDATA[*/
-      var
-        $STATIC_URL = {{ href('static')|jsonencode }},
-        $MEDIA_URL = {{ href('media')|jsonencode }},
-        $BASE_DOMAIN_NAME = {{ BASE_DOMAIN_NAME|jsonencode }},
-        $CURRENT_USER = {{ request.user.username|jsonencode if request.user.is_authenticated else 'null' }},
+      let
+        $STATIC_URL = '{{ href('static')|escapejs }}',
+        $MEDIA_URL = '{{ href('media')|escapejs }}',
+        $BASE_DOMAIN_NAME = '{{ BASE_DOMAIN_NAME|escapejs }}',
+        $CURRENT_USER = '{{ request.user.username|escapejs if request.user.is_authenticated else 'null' }}',
         $IS_LOGGED_IN = {{ request.user.is_authenticated and 'true' or 'false' }};
     /*]]>*/
     </script>

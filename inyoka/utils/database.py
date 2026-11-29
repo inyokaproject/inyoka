@@ -15,6 +15,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models.functions import TruncDate
 from django.db.models.signals import post_save as model_post_save_signal
+from django.utils.safestring import mark_safe
 
 from inyoka.markup.base import RenderContext, parse
 from inyoka.utils.forms import JabberFormField
@@ -227,7 +228,9 @@ class BaseMarkupField(models.TextField):
 
             # Get the content from the cache. Creates the content if it does not
             # exist in redis, or if the cache is expired.
-            return content_cache.get_or_set(key, create_content, self.redis_timeout)
+            content = content_cache.get_or_set(key, create_content, self.redis_timeout)
+            content = mark_safe(content)
+            return content
 
         def is_in_cache(inst_self):
             key = self.get_redis_key(cls, inst_self, name)
@@ -294,7 +297,7 @@ class InyokaMarkupField(BaseMarkupField):
                     **context)
 
             node = parse(text, wiki_force_existing=self.force_existing)
-            return node.render(context, format='html')
+            return mark_safe(node.render(context, format='html'))
 
         return get_field_rendered
 

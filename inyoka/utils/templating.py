@@ -19,6 +19,7 @@ from django.template.loader import render_to_string
 from django.utils import translation
 from django.utils.encoding import force_str
 from django.utils.functional import Promise
+from django.utils.html import escapejs
 from django.utils.http import urlencode
 from django.utils.timesince import timesince
 
@@ -183,6 +184,7 @@ FILTERS = {
     'url': url_for,
     'urlencode': urlencode_filter,
     'jsonencode': json_filter,
+    'escapejs': escapejs,
     # L10N aware variants of Django's filters. They all are patched to use
     # DATE_FORMAT (naturalday and format_date), DATETIME_FORMAT (format_datetime),
     # and TIME_FORMAT (format_time) from the formats module and not the relevant

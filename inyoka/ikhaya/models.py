@@ -15,6 +15,7 @@ from django.db import models
 from django.db.models import Q, UniqueConstraint
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone as dj_timezone
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy
 
 from inyoka.portal.models import StaticFile
@@ -183,13 +184,13 @@ class Article(models.Model, LockableObject):
 
     def get_intro(self):
         if self.is_xhtml:
-            return self.intro
-        return self.intro_rendered
+            return mark_safe(self.intro)
+        return self.intro_rendered # marked safe via InyokaMarkupField
 
     def get_text(self):
         if self.is_xhtml:
-            return self.text
-        return self.text_rendered
+            return mark_safe(self.text)
+        return self.text_rendered # marked safe via InyokaMarkupField
 
     @property
     def article_icon(self):

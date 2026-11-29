@@ -12,6 +12,7 @@
 """
 from pickle import HIGHEST_PROTOCOL, dumps, loads
 
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
 from inyoka.utils import get_request_context
@@ -64,7 +65,7 @@ class NodeRenderer:
 
     def render(self, context, format):
         """Constructs a renderer for this nodes and renders it."""
-        return Renderer(self).render(context, format)
+        return mark_safe(Renderer(self).render(context, format))
 
 
 class NodeQueryInterface:
