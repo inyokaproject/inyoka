@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Inyoka\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-10-17 17:20+0200\n"
+"POT-Creation-Date: 2026-11-29 11:22+0100\n"
 "PO-Revision-Date: 2025-09-14 18:19+0200\n"
 "Last-Translator: Christoph Volkert <>\n"
 "Language: de_DE\n"
@@ -381,9 +381,9 @@ msgstr "Kein Ubuntu"
 msgid "No categories"
 msgstr "Keine Kategorien"
 
-#, python-format
-msgid "No discussion is linked yet to the article “%(article)s”. You can create a discussion now or <a href=\"%(link)s\">link an existing topic</a> to the article."
-msgstr "Es wurde noch keine Diskussion mit dem Artikel „%(article)s“ verknüpft. Du kannst eine Diskussion erstellen oder <a href=\"%(link)s\">ein vorhandenes Thema verknüpfen</a>."
+#, python-brace-format
+msgid "No discussion is linked yet to the article “{article}”. You can create a discussion now or <a href=\"{link}\">link an existing topic</a> to the article."
+msgstr "Es wurde noch keine Diskussion mit dem Artikel „{article}“ verknüpft. Du kannst eine Diskussion erstellen oder <a href=\"{link}\">ein vorhandenes Thema verknüpfen</a>."
 
 msgid "No notifications on new posts in this topic will be sent to you any more"
 msgstr "Du wirst ab nun nicht mehr über neue Beiträge in diesem Thema benachrichtigt."
@@ -602,25 +602,25 @@ msgstr "Text:"
 msgid "The First post of the new topic must not be hidden."
 msgstr "Der erste Beitrag des neuen Themas darf nicht versteckt sein."
 
-#, python-format
-msgid "The article “%(article)s” does not exist. However, you can create it now."
-msgstr "Der Artikel „%(article)s“ existiert nicht, du kannst ihn jedoch jetzt erstellen."
+#, python-brace-format
+msgid "The article “{article}” does not exist. However, you can create it now."
+msgstr "Der Artikel „{article}“ existiert nicht, du kannst ihn jedoch jetzt erstellen."
 
-#, python-format
-msgid "The attachment with the ID “%(id)d” does not exist."
-msgstr "Der Anhang mit der ID „%(id)d“ existiert nicht."
+#, python-brace-format
+msgid "The attachment with the ID “{id}” does not exist."
+msgstr "Der Anhang mit der ID „{id}“ existiert nicht."
 
-#, python-format
-msgid "The attachment “%(attachment)s” does already exist."
-msgstr "Der Anhang „%(attachment)s“ existiert bereits."
+#, python-brace-format
+msgid "The attachment “{attachment}” does already exist."
+msgstr "Der Anhang „{attachment}“ existiert bereits."
 
-#, python-format
-msgid "The attachment “%(attachment)s” was added successfully."
-msgstr "Der Anhang „%(attachment)s“ wurde erfolgreich hinzugefügt."
+#, python-brace-format
+msgid "The attachment “{attachment}” was added successfully."
+msgstr "Der Anhang „{attachment}“ wurde erfolgreich hinzugefügt."
 
-#, python-format
-msgid "The attachment “%(attachment)s” was deleted."
-msgstr "Der Anhang „%(attachment)s“ wurde gelöscht."
+#, python-brace-format
+msgid "The attachment “{attachment}” was deleted."
+msgstr "Der Anhang „{attachment}“ wurde gelöscht."
 
 msgid "The chosen posts can form a new topic or be attached to an existing topic."
 msgstr "Die gewählten Beiträge können hier in ein eigenes Thema abgetrennt werden oder an ein bestehendes Thema angehängt werden."
@@ -634,9 +634,9 @@ msgstr "Der erste Beitrag eines Themas kann nicht verborgen werden"
 msgid "The following posts will be split off:"
 msgstr "Die folgenden Beiträge werden abgetrennt werden:"
 
-#, python-format
-msgid "The forum “%(forum)s” was marked as read."
-msgstr "Das Forum „%(forum)s“ wurde als gelesen markiert."
+#, python-brace-format
+msgid "The forum “{forum}” was marked as read."
+msgstr "Das Forum „{forum}“ wurde als gelesen markiert."
 
 msgid "The poll already ended."
 msgstr "Die Umfrage endete bereits."
@@ -649,25 +649,25 @@ msgstr "Die Umfrage wurde am %(start_date)s gestartet und endete am %(end_date)s
 msgid "The poll was started on %(start_date)s and it will end on %(end_date)s."
 msgstr "Die Umfrage wurde am %(start_date)s gestartet und wird am %(end_date)s enden."
 
-#, python-format
-msgid "The poll “%(poll)s” was added."
-msgstr "Die Umfrage „%(poll)s“ wurde hinzugefügt."
+#, python-brace-format
+msgid "The poll “{poll}” was added."
+msgstr "Die Umfrage „{poll}“ wurde hinzugefügt."
 
-#, python-format
-msgid "The poll “%(poll)s” was removed."
-msgstr "Die Umfrage „%(poll)s“ wurde gelöscht."
+#, python-brace-format
+msgid "The poll “{poll}” was removed."
+msgstr "Die Umfrage „{poll}“ wurde gelöscht."
 
-#, python-format
-msgid "The post by “%(user)s” was deleted."
-msgstr "Der Beitrag von „%(user)s“ wurde gelöscht."
+#, python-brace-format
+msgid "The post by “{user}” was deleted."
+msgstr "Der Beitrag von „{user}“ wurde gelöscht."
 
-#, python-format
-msgid "The post by “%(user)s” was hidden."
-msgstr "Der Beitrag von „%(user)s“ wurde verborgen."
+#, python-brace-format
+msgid "The post by “{user}” was hidden."
+msgstr "Der Beitrag von „{user}“ wurde verborgen."
 
-#, python-format
-msgid "The post by “%(user)s” was made visible."
-msgstr "Der Beitrag von „%(user)s“ wurde verborgen."
+#, python-brace-format
+msgid "The post by “{user}” was made visible."
+msgstr "Der Beitrag von „{user}“ wurde verborgen."
 
 msgid "The post was reported."
 msgstr "Der Beitrag wurde gemeldet."
@@ -698,39 +698,39 @@ msgid "The topic “%(topic)s” has been deleted"
 msgstr "Das Thema „%(topic)s“ wurde gelöscht."
 
 #, python-format
-msgid "The topic “%(topic)s” was deleted successfully."
-msgstr "Das Thema „%(topic)s“ wurde gelöscht."
-
-#, python-format
-msgid "The topic “%(topic)s” was hidden."
-msgstr "Das Thema „%(topic)s“ wurde verborgen."
-
-#, python-format
 msgid "The topic “%(topic)s” was moved."
 msgstr "Das Thema „%(topic)s“ wurde verschoben."
-
-#, python-format
-msgid "The topic “%(topic)s” was restored."
-msgstr "Das Thema „%(topic)s“ wurde wiederhergestellt."
 
 #, python-format
 msgid "The topic “%(topic)s” was split."
 msgstr "Das Thema „%(topic)s“ wurde aufgeteilt."
 
+#, python-brace-format
+msgid "The topic “{topic}” was deleted successfully."
+msgstr "Das Thema „{topic}“ wurde gelöscht."
+
+#, python-brace-format
+msgid "The topic “{topic}” was hidden."
+msgstr "Das Thema „{topic}“ wurde verborgen."
+
+#, python-brace-format
+msgid "The topic “{topic}” was restored."
+msgstr "Das Thema „{topic}“ wurde wiederhergestellt."
+
 #, python-format
 msgid "There are no topics. <a href=\"%(link)s\">Create</a> the first one now!"
 msgstr "Es gibt keine Themen. <a href=\"%(link)s\">Erstelle</a> jetzt das Erste!"
 
-#, python-format
-msgid "There is no “%(slug)s” anymore."
-msgstr "Es gibt kein „%(slug)s“ mehr."
+#, python-brace-format
+msgid "There is no “{slug}” anymore."
+msgstr "Es gibt kein „{slug}“ mehr."
 
 msgid "This category does not contain any forum."
 msgstr "Diese Kategorie enthält keine Foren"
 
-#, python-format
-msgid "This post is currently being edited by “%(user)s”!"
-msgstr "Diese Beitrag wird momentan von „%(user)s“ bearbeitet!"
+#, python-brace-format
+msgid "This post is currently being edited by “{user}”!"
+msgstr "Diese Beitrag wird momentan von „{user}“ bearbeitet!"
 
 msgid "This post is hidden. Either it needs to be activated by moderators or it has been hidden explicitly by moderators."
 msgstr "Dieser Beitrag ist verborgen. Entweder muss er von Moderatoren aktiviert werden oder er wurde explizit von Moderatoren verborgen."
@@ -939,3 +939,4 @@ msgstr "“%(topic)s” – Thema mit Version %(version)s"
 
 msgid "“new” is not a valid forum slug"
 msgstr "„new“ ist kein gültiger Slug"
+

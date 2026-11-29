@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Inyoka\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-15 23:31+0200\n"
+"POT-Creation-Date: 2026-11-29 11:22+0100\n"
 "PO-Revision-Date: 2023-11-12 16:29+0100\n"
 "Last-Translator: Lyra\n"
 "Language: de_DE\n"
@@ -121,6 +121,9 @@ msgstr "Aber du kannst dir eine <a href=\"%(link)s\">Liste an Änderungen</a> di
 
 msgid "Cancel"
 msgstr "Abbrechen"
+
+msgid "Canceled."
+msgstr "Abgebrochen."
 
 msgid "Category"
 msgstr "Kategorie"
@@ -346,9 +349,9 @@ msgstr "Letzte Änderungen sind aktuell noch nicht verfügbar."
 msgid "Recent changes"
 msgstr "Letzte Änderungen"
 
-#, python-format
-msgid "Redirected from “<a href=\"%(link)s\">%(title)s</a>”."
-msgstr "Von „<a href=\"%(link)s\">%(title)s</a>“ weitergeleitet."
+#, python-brace-format
+msgid "Redirected from “<a href=\"{link}\">{title}</a>”."
+msgstr "Von „<a href=\"{link}\">{title}</a>“ weitergeleitet."
 
 msgid "Rename"
 msgstr "Umbenennen"
@@ -527,9 +530,9 @@ msgid_plural "There are currently %(count)s attachments assigned to this page."
 msgstr[0] "Diese Seite hat aktuell einen Anhang."
 msgstr[1] "Diese Seite hat aktuell %(count)s Anhänge."
 
-#, python-format
-msgid "These attachments are already attached to the new page name: %(names)s. Please make sure that they are not required anymore. <a href=\"%(link)s\">Force rename and deletion of conflicting attachments</a>,"
-msgstr "Folgende Anhänge sind bereits dem neuen Seitennamen zugeordnet: %(names)s. Bitte stelle sicher, dass diese nicht mehr benötigt werden. <a href=\\\"%(link)s\\\">Umbenennen und Löschung doppelter Anhänge erzwingen</a>."
+#, python-brace-format
+msgid "These attachments are already attached to the new page name: {names}. Please make sure that they are not required anymore. <a href=\"{link}\">Force rename and deletion of conflicting attachments</a>,"
+msgstr "Folgende Anhänge sind bereits dem neuen Seitennamen zugeordnet: {names}. Bitte stelle sicher, dass diese nicht mehr benötigt werden. <a href=\"{link}\">Umbenennen und Löschung doppelter Anhänge erzwingen</a>."
 
 msgid "This article is an orphan and not referenced by any site."
 msgstr "Dieser Artikel ist verwaist und von keiner Seite referenziert."
@@ -661,7 +664,7 @@ msgstr "Seiten"
 msgid "{note} [Revision {id} from {date} restored]"
 msgstr "{note} [Revision {id} vom {date} wiederhergestellt]"
 
-#, python-format
-msgid "“%(title)s” was reverted successfully"
-msgstr "Die Seite „%(title)s“ wurde erfolgreich wiederhergestellt."
+#, python-brace-format
+msgid "“{title}” was reverted successfully"
+msgstr "„{title}“ wurde erfolgreich wiederhergestellt."
 

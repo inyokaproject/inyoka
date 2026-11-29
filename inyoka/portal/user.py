@@ -32,7 +32,7 @@ from django.db.models.functions import Upper
 from django.dispatch import receiver
 from django.template.loader import render_to_string
 from django.utils import timezone as dj_timezone
-from django.utils.html import escape
+from django.utils.html import escape, format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.debug import sensitive_variables
@@ -67,8 +67,10 @@ def reactivate_user(id, email, status):
 
     user = User.objects.get(id=id)
     if not user.is_deleted:
-        raise ValidationError(_('The account “%(name)s” was already reactivated.') %
-                              {'name': escape(user.username)},)
+        raise ValidationError(
+            format_html(_('The account “{name}” was already reactivated.'),
+                        name=user.username)
+        )
 
     user.email = email
     user.status = status
@@ -86,8 +88,11 @@ def reactivate_user(id, email, status):
     if user.status == User.STATUS_ACTIVE:
         user.groups.add(Group.objects.get(name=settings.INYOKA_REGISTERED_GROUP_NAME))
 
-    return _('The account “%(name)s” was reactivated. Please use the '
-             'password recovery function to set a new password.') % {'name': escape(user.username)}
+    return format_html(
+        _('The account “{name}” was reactivated. Please use the '
+          'password recovery function to set a new password.'),
+        name=user.username
+    )
 
 
 def deactivate_user(user):

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Inyoka\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-06-05 15:48+0200\n"
+"POT-Creation-Date: 2026-11-29 11:22+0100\n"
 "PO-Revision-Date: 2023-11-12 16:29+0100\n"
 "Last-Translator: Lyra\n"
 "Language: de_DE\n"
@@ -147,9 +147,9 @@ msgstr "Löschen"
 msgid "Delete assignment"
 msgstr "Zuweisung löschen"
 
-#, python-format
-msgid "Deletion of the article “<a href=\"%(link)s\">%(title)s</a>” was canceled."
-msgstr "Löschen des Artikels „<a href=\"%(link)s\">%(title)s</a>“ wurde abgebrochen."
+#, python-brace-format
+msgid "Deletion of the article “<a href=\"{link}\">{title}</a>” was canceled."
+msgstr "Löschen des Artikels „<a href=\"{link}\">{title}</a>“ wurde abgebrochen."
 
 #, python-format
 msgid "Describe here briefly the discovered mistake. Please make sure that the mistake was not <a href=\"%(link)s\">already reported</a>."
@@ -428,13 +428,13 @@ msgstr "Vielen Dank, dein Artikelvorschlag wurde gespeichert. Ein Ikhayateammitg
 msgid "Thanks for your report."
 msgstr "Danke für deine Meldung."
 
-#, python-format
-msgid "The article “%(title)s” was created."
-msgstr "Der Artikel „%(title)s“ wurde erstellt."
+#, python-brace-format
+msgid "The article “{title}” was created."
+msgstr "Der Artikel „{title}“ wurde erstellt."
 
-#, python-format
-msgid "The article “%(title)s” was deleted."
-msgstr "Der Artikel „%(title)s“ wurde gelöscht."
+#, python-brace-format
+msgid "The article “{title}” was deleted."
+msgstr "Der Artikel „{title}“ wurde gelöscht."
 
 #, python-brace-format
 msgid "The article “{title}” was saved."
@@ -458,13 +458,13 @@ msgstr "Die Veranstaltung wurde gespeichert. Ein Teammitglied wird sie demnächs
 msgid "The event was saved."
 msgstr "Die Veranstaltung wurde gespeichert."
 
-#, python-format
-msgid "The event with the id %(id)s could not be used as draft for a new event because it does not exist."
-msgstr "Die Veranstaltung mit der ID %(id)s existiert nicht und kann daher nicht als Basis für den Kopiervorgang benutzt werden."
+#, python-brace-format
+msgid "The event with the id {id} could not be used as draft for a new event because it does not exist."
+msgstr "Die Veranstaltung mit der ID {id} existiert nicht und kann daher nicht als Basis für den Kopiervorgang benutzt werden."
 
-#, python-format
-msgid "The publication of the article “<a href=\"%(link)s\">%(title)s</a>” has been revoked."
-msgstr "Die Veröffentlichung des Artikels „<a href=\"%(link)s\">%(title)s</a>“ wurde aufgehoben."
+#, python-brace-format
+msgid "The publication of the article “<a href=\"{link}\">{title}</a>” has been revoked."
+msgstr "Die Veröffentlichung des Artikels „<a href=\"{link}\">{title}</a>“ wurde aufgehoben."
 
 msgid "The report was hidden."
 msgstr "Die Meldung wurde verborgen."
@@ -490,9 +490,9 @@ msgstr "Der Vorschlag wurde gelöscht."
 msgid "The suggestion was not deleted."
 msgstr "Der Vorschlag wurde nicht gelöscht."
 
-#, python-format
-msgid "The suggestion “%(title)s” does not exist."
-msgstr "Der Vorschlag „%(title)s“ existiert nicht."
+#, python-brace-format
+msgid "The suggestion “{title}” does not exist."
+msgstr "Der Vorschlag „{title}“ existiert nicht."
 
 msgid "There already exists an article with this slug!"
 msgstr "Es existiert schon ein Artikel mit diesem Slug!"
@@ -505,10 +505,6 @@ msgstr "Es existieren noch keine Fehlermeldungen."
 
 msgid "There is no article."
 msgstr "Es gibt keinen Artikel."
-
-#, python-format
-msgid "This article is currently being edited by “%(user)s”!"
-msgstr "Dieser Artikel wird momentan von „%(user)s“ bearbeitet!"
 
 msgid "This article is not visible for regular users."
 msgstr "Dieser Artikel ist für reguläre Benutzer unsichtbar."
