@@ -24,7 +24,7 @@ def mkenv(root):
         csrf_token=lambda: 'csrf_token-content'
     )
 
-    for n in ('date', 'datetime', 'escapejs', 'hnumber', 'ischeckbox', 'jsonencode',
+    for n in ('date', 'datetime', 'escapejs', 'hnumber', 'ischeckbox',
               'naturalday', 'time', 'timetz', 'timedeltaformat', 'url', 'urlencode'):
         env.filters[n] = mkdummy(n)
 
