@@ -26,7 +26,7 @@ DEFAULT_MARKERS = (
 
 class DiffConflict(ValueError):
     """
-    Raised if a conflict occoured and the merging operated in non
+    Raised if a conflict occurred and the merging operated in non
     conflict mode.
     """
 
@@ -216,7 +216,7 @@ def tripple_match(old, other, new, other_match, new_match):
 def match(list1, list2, nr1, nr2, maxcount=3):
     """
     Return the number matching items after the given positions maximum
-    maxcount lines are are processed.  Unlike `merge` this only operates
+    maxcount lines are processed.  Unlike `merge` this only operates
     on lists.
     """
     i = 0
@@ -233,7 +233,7 @@ def match(list1, list2, nr1, nr2, maxcount=3):
 
 def find_match(list1, list2, nr1, nr2, mincount=3):
     """
-    searches next matching pattern with lenght mincount
+    searches next matching pattern with length mincount
     if no pattern is found len of the both lists is returned
     """
     idx1 = nr1
@@ -278,8 +278,8 @@ def find_match(list1, list2, nr1, nr2, mincount=3):
 def get_close_matches(name, matches, n=10, cutoff=0.6):
     """
     This is a replacement for a function in the difflib with the same name.
-    The difference between the two implementations is that this one is case
-    insensitive and optimized for page names.
+    The difference between the two implementations is that this one is case-insensitive
+    and optimized for page names.
     """
     s = difflib.SequenceMatcher()
     s.set_seq2(name.lower())
@@ -312,14 +312,14 @@ def generate_udiff(old, new, old_title='', new_title='',
         title_diff_2 = next(udiff)
         return '\n'.join(itertools.chain([title_diff_1, title_diff_2], udiff))
     except StopIteration:
-        # Content did't cange
+        # Content didn't change
         return ''
 
 
 def prepare_udiff(udiff):
     """
     Prepare an udiff for the template.  The `Diff` model uses this to render
-    an udiff into a HTML table.
+    an udiff into an HTML table.
     """
     return DiffRenderer(udiff).prepare()
 
@@ -340,9 +340,9 @@ def process_line(line, start, end):
 
 class DiffRenderer:
     """
-    Give it a unified diff and it returns a list of the files that were
+    Give it a unified diff, and it returns a list of the files that were
     mentioned in the diff together with a dict of meta information that
-    can be used to render it in a HTML template.
+    can be used to render it in an HTML template.
     """
     _chunk_re = re.compile(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
 
