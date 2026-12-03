@@ -25,6 +25,20 @@ Inyoka Changelog
    -----------
 
 
+1.52.17 (2026-12-03)
+====================
+
+Deployment notes
+----------------
+
+#. Update requirements
+
+🔒 Security
+-----------
+
+* Update ``django`` as it includes known vulnerabilites
+
+
 1.52.16 (2026-11-29)
 ====================
 
