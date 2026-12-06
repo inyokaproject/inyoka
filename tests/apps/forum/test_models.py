@@ -149,7 +149,7 @@ class TestPostModel(ForumTestCase):
     def test_plaintext_get_text(self):
         post = Post(text="'''test'''", is_plaintext=True)
 
-        self.assertEqual(post.get_text(), "&#x27;&#x27;&#x27;test&#x27;&#x27;&#x27;")
+        self.assertEqual(post.get_text(), "<p>&#x27;&#x27;&#x27;test&#x27;&#x27;&#x27;</p>")
 
     def test_mark_spam__notification(self):
         spam_reason = TicketReason.objects.get_spam_reason(

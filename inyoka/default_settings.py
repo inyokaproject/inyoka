@@ -453,7 +453,7 @@ TEMPLATES = [
         'APP_DIRS': True,
         'OPTIONS': {
             'environment': 'inyoka.utils.templating.environment',
-            'autoescape': False,
+            'autoescape': True,
             'extensions': ['jinja2.ext.i18n', 'jinja2.ext.do'],
             'cache_size': -1,
             'context_processors': ['inyoka.utils.templating.context_data'],

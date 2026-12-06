@@ -65,7 +65,7 @@
     :copyright: (c) 2007-2026 by the Inyoka Team, see AUTHORS for more details.
     :license: BSD, see LICENSE for more details.
 """
-from django.utils.html import escape
+from django.utils.html import escape, format_html
 
 
 class Sortable:
@@ -88,7 +88,7 @@ class Sortable:
         else:
             new_order = key
             direction = ''
-        return '<a href="?order=%s" class="sortable%s">%s</a>' % (
+        return format_html('<a href="?order={}" class="sortable{}">{}</a>',
             new_order, direction, value
         )
 

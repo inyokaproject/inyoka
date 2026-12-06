@@ -7,7 +7,6 @@
     :copyright: (c) 2007-2026 by the Inyoka Team, see AUTHORS for more details.
     :license: BSD, see LICENSE for more details.
 """
-import json
 from datetime import date
 from urllib.parse import quote
 
@@ -17,8 +16,7 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.template.loader import render_to_string
 from django.utils import translation
-from django.utils.encoding import force_str
-from django.utils.functional import Promise
+from django.utils.html import escapejs
 from django.utils.http import urlencode
 from django.utils.timesince import timesince
 
@@ -146,22 +144,6 @@ def urlencode_filter(value):
     return quote(value)
 
 
-class LazyJSONEncoder(json.JSONEncoder):
-    """
-    Encode a given object as JSON string, taking care of lazy objects. Lazy
-    objects, such as ``ugettext_lazy()`` will be forced to Unicode.
-    """
-    def default(self, obj):
-        if isinstance(obj, Promise):
-            return force_str(obj)
-        return super().default(obj)
-
-
-def json_filter(value):
-    """A wrapper function that uses the :class:`LazyJSONEncoder`"""
-    return LazyJSONEncoder().encode(value)
-
-
 def environment(**options):
     env = jinja2.Environment(**options)
 
@@ -182,7 +164,7 @@ FILTERS = {
     'hnumber': human_number,
     'url': url_for,
     'urlencode': urlencode_filter,
-    'jsonencode': json_filter,
+    'escapejs': escapejs,
     # L10N aware variants of Django's filters. They all are patched to use
     # DATE_FORMAT (naturalday and format_date), DATETIME_FORMAT (format_datetime),
     # and TIME_FORMAT (format_time) from the formats module and not the relevant
