@@ -81,7 +81,6 @@ urlpatterns = [
     re_path(r'^ikhaya/(\d+)/$', views.ikhaya_redirect),
     # static files
     path('files/', views.files),
-    path('files/<int:page>/', views.files),
     path('files/new/', views.file_edit),
     path('files/<path:file>/edit/', views.file_edit),
     path('files/<path:slug>/delete/', views.file_delete),
