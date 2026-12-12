@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Inyoka\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 11:22+0100\n"
+"POT-Creation-Date: 2026-12-12 23:59+0100\n"
 "PO-Revision-Date: 2023-11-12 16:29+0100\n"
 "Last-Translator: Lyra\n"
 "Language: de_DE\n"
@@ -153,9 +153,9 @@ msgstr "Speichern"
 msgid "Suggest blog"
 msgstr "Ein Blog vorschlagen"
 
-#, python-format
-msgid "The blog “%(title)s” was suggested."
-msgstr "Das Blog „%(title)s“ wurde vorgeschlagen."
+#, python-brace-format
+msgid "The blog “{title}” was suggested."
+msgstr "Das Blog „{title}“ wurde vorgeschlagen."
 
 #, python-brace-format
 msgid "The entry “{title}” was successfully hidden."
