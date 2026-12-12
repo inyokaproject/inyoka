@@ -158,11 +158,11 @@ class RegisterForm(forms.Form):
     """
     username = forms.CharField(label=gettext_lazy('Username'), max_length=20)
     email = EmailField(label=gettext_lazy('E-mail'),
-        help_text=gettext_lazy('We need your email '
+        help_text=format_html(_('We need your email '
         'address to send you a new password if you forgot it. It is not '
         'visible to other users. For more information, check out our '
-        '<a href="%(link)s">privacy policy</a>.') % {
-            'link': href('portal', 'datenschutz')})
+        '<a href="{link}">privacy policy</a>.'),
+            link=href('portal', 'datenschutz')))
     password = forms.CharField(label=gettext_lazy('Password'),
         widget=forms.PasswordInput(render_value=False))
     confirm_password = forms.CharField(label=gettext_lazy('Confirm password'),
