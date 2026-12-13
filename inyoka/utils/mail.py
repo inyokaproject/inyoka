@@ -26,8 +26,8 @@ def send_mail(subject, message, sender, to):
                 (subject, message, sender, to)
     )
     if not settings.DEBUG_NOTIFICATIONS:
-        django_send_mail(subject, message, sender, to,
-                         fail_silently=not settings.DEBUG)
+        django_send_mail(subject, message, sender, to)
+        # TODO move to celery task?
 
 
 def is_blocked_host(email_or_host):
