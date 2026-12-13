@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
+from django.db import models
 from django.db.models import Exists, OuterRef, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponseRedirect
@@ -500,7 +501,7 @@ def reports(request, year, month, day, slug):
 
     return {
         'article': article,
-        'reports': article.report_set.select_related(),
+        'reports': article.report_set.fetch_mode(models.FETCH_PEERS),
         'can_edit': request.user.has_perm('ikhaya.change_article')
     }
 

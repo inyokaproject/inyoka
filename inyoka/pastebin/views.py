@@ -9,6 +9,7 @@
 """
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.db import models
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.html import format_html
@@ -84,6 +85,6 @@ def raw(request, entry_id):
 @templated('pastebin/browse.html')
 def browse(request):
     return {
-        'entries': list(Entry.objects.select_related().all()[:50]),
+        'entries': list(Entry.objects.fetch_mode(models.FETCH_PEERS).all()[:50]),
         'page': 'browse'
     }
