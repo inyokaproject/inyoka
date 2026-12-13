@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Inyoka\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 11:22+0100\n"
+"POT-Creation-Date: 2026-12-12 23:59+0100\n"
 "PO-Revision-Date: 2023-11-12 16:29+0100\n"
 "Last-Translator: Christoph Volkert <>\n"
 "Language: de_DE\n"
@@ -1282,9 +1282,9 @@ msgstr "Öffentliches Profil ansehen"
 msgid "Watch"
 msgstr "Beobachten"
 
-#, python-format
-msgid "We need your email address to send you a new password if you forgot it. It is not visible to other users. For more information, check out our <a href=\"%(link)s\">privacy policy</a>."
-msgstr "Wir benötigen deine E-Mailadresse, um dir ein neues Passwort zu senden, falls du dein Passwort mal vergessen solltest. Sie ist für andere Nutzer nicht sichtbar. Mehr Informationen findest du in unseren <a href=\"%(link)s\">Datenschutzbestimmungen</a>."
+#, python-brace-format
+msgid "We need your email address to send you a new password if you forgot it. It is not visible to other users. For more information, check out our <a href=\"{link}\">privacy policy</a>."
+msgstr "Wir benötigen deine E-Mailadresse, um dir ein neues Passwort zu senden, falls du dein Passwort mal vergessen solltest. Sie ist für andere Nutzer nicht sichtbar. Mehr Informationen findest du in unseren <a href=\"{link}\">Datenschutzbestimmungen</a>."
 
 msgid "We want to thank open source programs, libraries and technology Inyoka is based on:"
 msgstr "Wir möchten uns bei OpenSource-Programmen, -Bibliotheken und -Technologien bedanken, die Inyoka verwendet:"
