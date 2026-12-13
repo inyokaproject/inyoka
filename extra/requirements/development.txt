@@ -556,9 +556,9 @@ cucumber-tag-expressions==11.1.0 \
     --hash=sha256:270e0be10bd60eeada581525c233cbc4d447c308e78ab404ab4fd09b44d20409 \
     --hash=sha256:37b1e5006907a9e622581f956c969c5cb814e25ebff3e8e3b887ab46c73a37a9
     # via behave
-django==5.2.20 \
-    --hash=sha256:37a2895b4039ad388ffc8fb62603aba497b0c2fe884eb40ead3e8ad7a3ccad57 \
-    --hash=sha256:3b06f7a4843dea6bc14e33daf2044a40dc6df8c2105765ea03a29c64b61be0e0
+django==6.1.4 \
+    --hash=sha256:15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef \
+    --hash=sha256:941282c664a01ab88c5d895c53ddcd30bb171df880a8f21cae526823ee6ce57b
     # via
     #   inyoka (pyproject.toml)
     #   django-debug-toolbar
