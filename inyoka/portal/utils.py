@@ -148,7 +148,7 @@ class UbuntuVersion:
 
 def get_ubuntu_versions():
     #: we need that try-except block to avoid failing `./manage syncdb`
-    sid = transaction.savepoint()
+    sid = transaction.savepoint_create()
     versions = set()
     try:
         jsonobjs = json.loads(storage['distri_versions'])

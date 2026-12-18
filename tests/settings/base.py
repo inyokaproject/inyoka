@@ -55,6 +55,11 @@ if os.environ.get('INYOKA_THEME') == 'theme-ubuntuusers':
                        ] + STATICFILES_DIRS
     TEMPLATES[1]['DIRS'].insert(0, join(THEME_PATH, 'jinja2'))
 
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    },
+}
 
 SECRET_KEY = 'test-secret-key'
 

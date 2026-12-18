@@ -100,6 +100,16 @@ class TestViews(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "foobar title", count=1)
 
+    def test_browse__queries_used(self):
+        self._create_example_entry()
+        self._create_example_entry()
+        self._create_example_entry()
+
+        with self.assertNumQueries(11):
+            response = self.client.get('/')
+
+        self.assertContains(response, "foobar title", count=3)
+
     def test_raw__not_existing(self):
         response = self.client.get('/raw/567/')
         self.assertEqual(response.status_code, 404)

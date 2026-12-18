@@ -14,16 +14,16 @@ license-files = [ "LICENSE" ]
 authors = [
   { name = "Inyoka Team" },
 ]
-requires-python = ">=3.11.5"
+requires-python = ">=3.12"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Framework :: Django",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Internet :: WWW/HTTP",
   "Topic :: Internet :: WWW/HTTP :: Dynamic Content :: Message Boards",
   "Topic :: Internet :: WWW/HTTP :: Dynamic Content :: News/Diary",
@@ -34,7 +34,7 @@ dependencies = [
   "babel",
   "beautifulsoup4",
   "celery[redis]",
-  "django[argon2]<6",
+  "django[argon2]<7",
   "django-guardian",
   "django-hosts",
   "django-redis",
@@ -136,7 +136,8 @@ post_commit_hooks = []
 independent = true
 values = [
     "42",
-    "52"
+    "52",
+    "62"
 ]
 
 [[tool.bumpversion.files]]

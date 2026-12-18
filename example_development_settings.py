@@ -31,7 +31,11 @@ INYOKA_HOST_STATICS = True
 # Language code
 LANGUAGE_CODE = 'de-DE'
 
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    },
+}
 
 CLAMAV_HOST: str = 'localhost'
 

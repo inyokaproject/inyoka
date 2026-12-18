@@ -913,6 +913,34 @@ class TestReports(TestCase):
         self.assertContains(response, unsolved_report.text)
         self.assertContains(response, solved_report.text)
 
+    def test_reports__queries_used(self):
+        unsolved_report = Report.objects.create(
+            article=self.article,
+            text="unsolvedReport",
+            author=self.user,
+            pub_date=dj_timezone.now(),
+            solved=False,
+        )
+        solved_report = Report.objects.create(
+            article=self.article,
+            text="solved_report",
+            author=self.admin,
+            pub_date=dj_timezone.now(),
+            solved=True,
+        )
+        solved_report = Report.objects.create(
+            article=self.article,
+            text="solved_report2",
+            author=self.admin,
+            pub_date=dj_timezone.now(),
+            solved=True,
+        )
+
+        with self.assertNumQueries(15):
+            response = self.client.get(f'/{self.article.stamp}/{self.article.slug}/reports/')
+        self.assertContains(response, unsolved_report.text)
+        self.assertContains(response, solved_report.text)
+
 
 class TestReportList(TestCase):
 
