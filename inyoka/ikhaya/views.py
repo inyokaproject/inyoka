@@ -174,7 +174,10 @@ def index(request, year=None, month=None, category_slug=None, page=1,
     full_link = href('ikhaya', *full_link)
 
     articles = articles.order_by('public', Coalesce("updated", "publication_datetime").desc())
-    pagination = Pagination(request, articles, page, 15, link)
+    try:
+        pagination = Pagination(request, articles, page, 15, link)
+    except ValueError:
+        raise Http404()
 
     articles = pagination.get_queryset().select_related('author', 'category', 'icon', 'category__icon')
 
