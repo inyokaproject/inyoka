@@ -331,6 +331,10 @@ class TestIndex(TestCase):
         response = self.client.get(f'/{self.article.local_pub_datetime.year}/{self.article.local_pub_datetime.month}/1/')
         self.assertContains(response, self.article.subject)
 
+    def test_pagination__big_year(self):
+        response = self.client.get(f'/100791/{self.article.local_pub_datetime.month}/')
+        self.assertEqual(response.status_code, 404)
+
     def test_article_content(self):
         response = self.client.get('')
         self.assertContains(response, self.article.subject)
