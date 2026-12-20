@@ -15,6 +15,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models.functions import TruncDate
 from django.db.models.signals import post_save as model_post_save_signal
+from django.utils.safestring import mark_safe
 
 from inyoka.markup.base import RenderContext, parse
 from inyoka.utils.forms import JabberFormField
@@ -227,7 +228,9 @@ class BaseMarkupField(models.TextField):
 
             # Get the content from the cache. Creates the content if it does not
             # exist in redis, or if the cache is expired.
-            return content_cache.get_or_set(key, create_content, self.redis_timeout)
+            content = content_cache.get_or_set(key, create_content, self.redis_timeout)
+            content = mark_safe(content)
+            return content
 
         def is_in_cache(inst_self):
             key = self.get_redis_key(cls, inst_self, name)
@@ -267,7 +270,7 @@ class InyokaMarkupField(BaseMarkupField):
         """
         Returns a callable that can be bound as staticmethod to the django model.
 
-        This callable taks text as first argument and returns the rendered
+        This callable takes text as first argument and returns the rendered
         content.
         """
         def get_field_rendered(text, context=None):
@@ -278,7 +281,7 @@ class InyokaMarkupField(BaseMarkupField):
             example the preview).
 
             The argument context has to be a RenderContext object or a
-            dictonary containing additional keywordarguments to generate the
+            dictionary containing additional keyword arguments to generate the
             RenderContext object.
 
             This method is bound to the django models as staticmethod, so it
@@ -288,13 +291,13 @@ class InyokaMarkupField(BaseMarkupField):
                 if context is None:
                     context = {}
                 context = RenderContext(
-                    obj=None,  # TODO: The parser shoud not be object specific
+                    obj=None,  # TODO: The parser should not be object specific
                     application=self.application,
                     simplified=self.simplify,
                     **context)
 
             node = parse(text, wiki_force_existing=self.force_existing)
-            return node.render(context, format='html')
+            return mark_safe(node.render(context, format='html'))
 
         return get_field_rendered
 

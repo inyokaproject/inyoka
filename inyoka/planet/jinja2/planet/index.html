@@ -53,7 +53,7 @@
 
     <div class="post{% if article.hidden %} hidden{% endif %}">
       <div id="article_text_{{ article.pk }}" class="text">
-        {{ article.text }}
+        {{ article.text|safe }} {# text is sanitized when it is fetched #}
       </div>
 
       <div class="meta">

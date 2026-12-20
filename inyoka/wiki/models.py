@@ -88,6 +88,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone as dj_timezone
 from django.utils.functional import cached_property
 from django.utils.html import escape, format_html, strip_tags
+from django.utils.safestring import mark_safe
 from django.utils.translation import (
     get_language,
     gettext_lazy,
@@ -711,7 +712,9 @@ class Diff:
         Render the diff using the ``wiki/_diff.html`` template.  Have a look
         at the class' docstring for more detail.
         """
-        return render_to_string('wiki/_diff.html', {'diff': self})
+        return mark_safe(
+            render_to_string('wiki/_diff.html', {'diff': self})
+        )
 
     def __str__(self):
         return self.render()

@@ -19,10 +19,10 @@
 
 {% block ikhaya_content %}
   {%- for report in reports if not report.deleted or can_edit %}
-    <div class="report{% if report.solved %} solved{% endif%}{% if report.deleted %} hidden{% endif %}" id="report_{{ report.id }}">
-      <div class="report_header">
-        <a href="#report_{{ report.id }}">#{{ report.id }}</a>
-      </div>
+    <details class="report{% if report.solved %} solved{% endif%}{% if report.deleted %} hidden{% endif %}" id="report_{{ report.id }}" {% if not report.solved %} open{% endif %}>
+      <summary class="report_header">
+        #{{ report.id }}
+      </summary>
       <div class="text">
         {{ report.text_rendered }}
       </div>
@@ -51,26 +51,11 @@
           </span>
         {%- endif %}
       </p>
-    </div>
+    </details>
   {%- else -%}
     <strong>{% trans %}There are no reports yet.{% endtrans %}</strong>
   {%- endfor %}
   <p>
     <a href="{{ article|url('report_new')|e }}">{% trans %}Report an error in this article{% endtrans %}</a>
   </p>
-{% endblock %}
-
-{% block additional_scripts %}
-  {{ super() }}
-  <script>
-    /* <![CDATA[ */
-    $('.report .report_header').click(function() {
-      var report = $(this).parent('.report')
-      report.find('.text').toggle();
-      report.find('.meta').toggle();
-    });
-    $('.solved').find('.text').hide();
-    $('.solved .meta').hide();
-    /* ]]> */
-  </script>
 {% endblock %}

@@ -62,7 +62,7 @@
         $('body, input, textarea').css('cursor', 'progress');
           preview.hide();
           $.post('/?__service__=wiki.render_preview', {
-            page: {{ name|jsonencode }},
+            page: '{{ name|escapejs }}',
             text: editor.val()
           }, function(data) {
             output.html(data);

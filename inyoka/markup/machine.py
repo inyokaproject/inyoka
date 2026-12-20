@@ -12,6 +12,7 @@
 """
 from pickle import HIGHEST_PROTOCOL, dumps, loads
 
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
 from inyoka.utils import get_request_context
@@ -53,9 +54,9 @@ class NodeRenderer:
 
     Nodes as such do not know how to render their own structure.  That's up
     to the `Renderer` which uses the instructions from either a node passed
-    or a compiled instruction set.  However this class is implemented by all
-    non basic nodes and allows to `stream` and `render` the generated markup
-    without having to instanciate a `Renderer`.
+    or a compiled instruction set.  However, this class is implemented by all
+    non-basic nodes and allows to `stream` and `render` the generated markup
+    without having to instantiate a `Renderer`.
     """
 
     def stream(self, context, format):
@@ -64,7 +65,7 @@ class NodeRenderer:
 
     def render(self, context, format):
         """Constructs a renderer for this nodes and renders it."""
-        return Renderer(self).render(context, format)
+        return mark_safe(Renderer(self).render(context, format))
 
 
 class NodeQueryInterface:

@@ -139,7 +139,7 @@ def suggest(request):
                           [user.email])
 
             messages.success(request,
-                             format_html(_('The blog “%(title)s” was suggested.'),
+                             format_html(_('The blog “{title}” was suggested.'),
                                          title=form.cleaned_data['name']))
             return HttpResponseRedirect(href('planet'))
     else:

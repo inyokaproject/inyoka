@@ -17,5 +17,5 @@
       <a href="{{ page|url('edit') }}"><img src="{{ href('static', 'img', 'icons', 'edit.svg') }}" height="16px" width="16px"></a><a href="{{ page|url('delete') }}"><img src="{{ href('static', 'img', 'forum', 'delete.png') }}"></a>
     {%- endif %}
   </h3>
-  {{ content|safe }}
+  {{ content }}
 {% endblock %}

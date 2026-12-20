@@ -25,6 +25,25 @@ Inyoka Changelog
    -----------
 
 
+1.52.18 (2026-12-20)
+====================
+
+🏗 Changes
+----------
+
+* Ikahya, reports: Remove inline JS for dropdown
+
+🐛 Fixes
+--------
+
+* Ikhaya, index: Raise 404 with big year in URL
+
+🔒 Security
+-----------
+
+* Enable jinja autoescaping
+
+
 1.52.17 (2026-12-03)
 ====================
 

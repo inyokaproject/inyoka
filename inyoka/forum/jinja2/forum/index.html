@@ -60,7 +60,7 @@
   {% block additional_scripts %}
     <script>
       $(function() {
-        hideForumCategories({{ hidden_categories|jsonencode }});
+        hideForumCategories({{ hidden_categories|escapejs }});
       });
     </script>
   {% endblock %}

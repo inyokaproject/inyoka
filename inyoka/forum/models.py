@@ -8,7 +8,6 @@
     :license: BSD, see LICENSE for more details.
 """
 import pickle
-import re
 from datetime import datetime, timezone
 from functools import reduce
 from hashlib import md5
@@ -25,9 +24,9 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import models, transaction
 from django.db.models import Count, F, Max, QuerySet, Sum
+from django.template.defaultfilters import linebreaks_filter
 from django.utils import timezone as dj_timezone
 from django.utils.encoding import force_str
-from django.utils.html import escape
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from werkzeug.utils import secure_filename
@@ -53,14 +52,6 @@ from inyoka.utils.pagination import Pagination
 from inyoka.utils.spam import mark_ham, mark_spam
 from inyoka.utils.urls import href
 from inyoka.wiki.models import Page as WikiPage
-
-_newline_re = re.compile(r'\r?\n')
-
-
-def fix_plaintext(text):
-    text = escape(text)
-    text = _newline_re.sub('<br />', text)
-    return text
 
 
 class ForumManager(models.Manager):
@@ -822,7 +813,7 @@ class Post(models.Model, LockableObject):
 
     def get_text(self):
         if self.is_plaintext:
-            return fix_plaintext(self.text)
+            return linebreaks_filter(self.text)
         return self.text_rendered
 
     def get_absolute_url(self, action='show'):
