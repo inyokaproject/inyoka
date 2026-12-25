@@ -661,8 +661,24 @@ class TestDoDiff(TestCase):
             revision=Page.objects.get_head(self.page_name, -2),
             new_revision=Page.objects.get_head(self.page_name, 0),
         )
+
         response = self.client.get(url)
+
         self.assertEqual(response.status_code, 200)
+
+    def test_diff__two_revisions__with_inline_tags(self):
+        self.page.edit(text='test text #2', user=self.user)
+        url = self.page.get_absolute_url(
+            'diff',
+            revision=Page.objects.get_head(self.page_name, -2),
+            new_revision=Page.objects.get_head(self.page_name, 0),
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'test<del>_page</del>', html=True)
+        self.assertContains(response, 'test<ins> text #2</ins>', html=True)
 
     def test_udiff__two_revisions(self):
         self.page.edit(text='new text #2', user=self.user)
