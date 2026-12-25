@@ -15,6 +15,7 @@ import heapq
 import itertools
 import re
 
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 DEFAULT_MARKERS = (
@@ -330,12 +331,14 @@ def process_line(line, start, end):
         tag = 'ins'
     else:
         tag = 'del'
-    line['line'] = '%s<%s>%s</%s>%s' % (
+
+    line['line'] = format_html('{}<{}>{}</{}>{}',
         line['line'][:start],
         tag,
         line['line'][start:last],
         tag,
-        line['line'][last:])
+        line['line'][last:]
+    )
 
 
 class DiffRenderer:
