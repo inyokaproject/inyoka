@@ -45,6 +45,11 @@ class TestForumServices(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Post 2')
 
+    def test_get_new_latest_posts__not_existing_post(self):
+        response = self.client.post('/?__service__=forum.get_new_latest_posts', data={'post': 13371337}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), 'null')
+
     def test_get_new_latest_posts__anonymous(self):
         response = self.client.post('/?__service__=forum.get_new_latest_posts', data={'post': self.post.id}, follow=True)
         self.assertEqual(response.status_code, 200)
