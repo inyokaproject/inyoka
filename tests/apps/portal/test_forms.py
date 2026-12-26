@@ -9,6 +9,7 @@ Test portal forms.
 """
 
 from functools import partial
+from io import BytesIO
 from os import path
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory
 from guardian.shortcuts import assign_perm
+from PIL import Image
 
 from inyoka.forum.models import Forum, Topic
 from inyoka.ikhaya.models import Category
@@ -596,6 +598,59 @@ class TestUserCPProfileForm(TestCase):
                 ]
             },
         )
+
+    def test_clean_avatar_resizes_image(self):
+        image_buffer = BytesIO()
+        Image.new(
+            'RGB',
+            (
+                settings.INYOKA_AVATAR_MAXIMUM_WIDTH * 2,
+                settings.INYOKA_AVATAR_MAXIMUM_HEIGHT * 2,
+            ),
+        ).save(image_buffer, format='PNG')
+        upload_object = SimpleUploadedFile('avatar.png', image_buffer.getvalue())
+
+        form = self.form(instance=self.user, data={'email': self.user.email}, files={'avatar': upload_object})
+        self.assertTrue(form.is_valid())
+
+        avatar = form.clean_avatar()
+        with Image.open(avatar) as resized_image:
+            self.assertEqual(
+                resized_image.size,
+                (
+                    settings.INYOKA_AVATAR_MAXIMUM_WIDTH,
+                    settings.INYOKA_AVATAR_MAXIMUM_HEIGHT,
+                ),
+            )
+        self.assertTrue(form.change_avatar)
+
+    def test_clean_avatar_error_for_truncated_image(self):
+        image_buffer = BytesIO()
+        Image.new(
+            'RGB',
+            (
+                settings.INYOKA_AVATAR_MAXIMUM_WIDTH * 2,
+                settings.INYOKA_AVATAR_MAXIMUM_HEIGHT * 2,
+            ),
+            'red',
+        ).save(image_buffer, format='JPEG')
+        upload_object = SimpleUploadedFile('avatar.jpg', image_buffer.getvalue()[:-6])
+
+        form = self.form(instance=self.user, data={'email': self.user.email}, files={'avatar': upload_object})
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors['avatar'], ['Corrupted image.'])
+
+    def test_clean_avatar_error_when_saving_image_fails(self):
+        image_buffer = BytesIO()
+        Image.new('RGB', (10, 10), 'blue').save(image_buffer, format='JPEG')
+        upload_object = SimpleUploadedFile('avatar.jpg', image_buffer.getvalue()[:-1])
+
+        form = self.form(instance=self.user, data={'email': self.user.email},
+                         files={'avatar': upload_object})
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors['avatar'], ['Corrupted image.'])
 
 
 class TestRegisterForm(TestCase):
