@@ -111,7 +111,10 @@ def get_new_latest_posts(request):
     except (TypeError, ValueError):
         return HttpResponseBadRequest()
 
-    post = Post.objects.get(id=post_id)
+    try:
+        post = Post.objects.get(id=post_id)
+    except Post.DoesNotExist:
+        return None
 
     if not request.user.has_perm('forum.view_forum', post.topic.forum) or (not request.user.has_perm('forum.moderate_forum', post.topic.forum) and post.topic.hidden or post.hidden):
         return None
