@@ -440,7 +440,7 @@ def edit(request, forum_slug=None, topic_slug=None, post_id=None,
     the forum `slug` if `slug` is a string.
     Else a new discussion for the wiki article `article` is created inside a
     special forum that contains wiki discussions only (see the
-    WIKI_DISCUSSION_FORUM setting).  It's title is set to the wiki article's
+    WIKI_DISCUSSION_FORUM setting).  Its title is set to the wiki article's
     name.
     When creating a new topic, the user has the choice to upload files bound
     to this topic or to create one or more polls.
@@ -1088,7 +1088,7 @@ def splittopic(request, topic_slug, page=1):
         if form.is_valid():
             data = form.cleaned_data
 
-            # Sanity check to not circulary split topics to the same topic
+            # Sanity check to not circularly split topics to the same topic
             # (they get erased in that case)
             if data['action'] != 'new' and data['topic_to_move'].slug == old_topic.slug:
                 messages.error(request, _('You cannot set this topic as target.'))
