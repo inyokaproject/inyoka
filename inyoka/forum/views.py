@@ -465,7 +465,7 @@ def edit(request, forum_slug=None, topic_slug=None, post_id=None,
                            format_html(_('The article “{article}” does not exist. However, you '
                            'can create it now.'), article=norm_page_name)
             )
-            return HttpResponseRedirect(href('wiki', norm_page_name))
+            return HttpResponseRedirect(href('wiki', 'wiki', 'create', norm_page_name))
         forum_slug = settings.WIKI_DISCUSSION_FORUM
         messages.info(
             request, format_html(_(
