@@ -384,11 +384,15 @@ def login(request):
     return d
 
 
+@require_POST
 def logout(request):
     """Simple logout view that flashes if the process was done
     successful or not (e.g. if the user wasn't logged in)."""
-    redirect = (request.GET['next'] if is_safe_domain(request.GET.get('next'))
-                else href('portal'))
+    next_url = request.POST.get('next')
+    if is_safe_domain(next_url):
+        redirect = next_url
+    else:
+        redirect = href('portal')
 
     if request.user.is_authenticated:
         if request.user.settings.get('mark_read_on_logout'):

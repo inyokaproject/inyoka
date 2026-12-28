@@ -359,8 +359,12 @@ class TestAuthViews(TestCase):
         display a message telling that the user.
         """
         with translation.override('en-us'):
-            response = self.client.get('/logout/', follow=True)
+            response = self.client.post('/logout/', follow=True)
             self.assertContains(response, 'You were not logged in.')
+
+    def test_logout_requires_post(self):
+        response = self.client.get('/logout/')
+        self.assertEqual(response.status_code, 405)
 
     def test_logout(self):
         """Check if a session is properly cleaned up after a user requested a
@@ -373,7 +377,7 @@ class TestAuthViews(TestCase):
         self.assertIn('_auth_user_backend', list(self.client.session.keys()))
 
         next = 'http://%s/login/' % settings.BASE_DOMAIN_NAME
-        response = self.client.get('/logout/', {'next': next})
+        response = self.client.post('/logout/', {'next': next})
 
         self.assertRedirects(response, 'http://' + settings.BASE_DOMAIN_NAME + '/login/')
         self.assertNotIn('_auth_user_id', list(self.client.session.keys()))
@@ -388,12 +392,12 @@ class TestAuthViews(TestCase):
         should work.
         """
         next = 'http://google.at'
-        response = self.client.get('/logout/', {'next': next}, follow=True)
+        response = self.client.post('/logout/', {'next': next}, follow=True)
         # We don't allow redirects to external pages!
         self.assertRedirects(response, 'http://' + settings.BASE_DOMAIN_NAME + '/')
 
         next = 'http://%s/calendar/' % settings.BASE_DOMAIN_NAME
-        response = self.client.get('/logout/', {'next': next}, follow=True)
+        response = self.client.post('/logout/', {'next': next}, follow=True)
         # But internal redirects are fine.
         self.assertRedirects(response, 'http://' + settings.BASE_DOMAIN_NAME + '/calendar/')
 

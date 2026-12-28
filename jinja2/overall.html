@@ -75,12 +75,16 @@
         </li>
         {% if request.user.is_authenticated %}
           <li>
-            <a href="{{ href('portal', 'logout', next=CURRENT_URL) }}">
-              {% if request.user.has_avatar %}
-                {{ macros.add_user_avatar(request.user) }}
-              {% endif %}
-              {% trans user=request.user.username|e %}Logout [{{ user }}]{% endtrans %}
-            </a>
+            <form action="{{ href('portal', 'logout') }}" method="post" class="logout-form">
+              {{ csrf_input }}
+              <input type="hidden" name="next" value="{{ CURRENT_URL|e }}">
+              <button type="submit">
+                {% if request.user.has_avatar %}
+                  {{ macros.add_user_avatar(request.user) }}
+                {% endif %}
+                {% trans user=request.user.username|e %}Logout [{{ user }}]{% endtrans %}
+              </button>
+            </form>
           </li>
           <li>
             <a href="{{ href('portal', 'usercp') }}">
