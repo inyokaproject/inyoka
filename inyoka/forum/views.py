@@ -884,11 +884,7 @@ def _generate_unsubscriber(cls, obj_slug, subscriptionkw, flasher, page=1):
         if request.GET.get('next', False) and is_safe_domain(request.GET['next']):
             return HttpResponseRedirect(request.GET['next'])
         else:
-            if obj_slug == 'topic':
-                return HttpResponseRedirect(href('forum', 'topic',
-                                                 'topic_slug', page))
-            else:
-                return HttpResponseRedirect(url_for(obj))
+            return HttpResponseRedirect(url_for(obj))
     return unsubscriber
 
 
