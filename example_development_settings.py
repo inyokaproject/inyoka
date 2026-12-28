@@ -31,6 +31,8 @@ INYOKA_HOST_STATICS = True
 # Language code
 LANGUAGE_CODE = 'de-DE'
 
+CSRF_TRUSTED_ORIGINS = [f'http://{subdomain}.{BASE_DOMAIN_NAME}' for subdomain in ('planet','ikhaya','wiki','paste','forum')]
+
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 CLAMAV_HOST: str = 'localhost'
