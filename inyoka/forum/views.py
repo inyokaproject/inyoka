@@ -1577,6 +1577,8 @@ def topiclist(request, page=1, action='newposts', hours=24, user=None, forum=Non
             topics = topics.exclude(last_post__id__in=read_topics)
         url = href('forum', 'newposts', forum)
         title = _('New posts')
+    else:
+        raise NotImplementedError('action missing in if-else')
 
     invisible = [f.id for f in Forum.objects.get_forums_filtered(request.user, reverse=True)]
     if invisible:
