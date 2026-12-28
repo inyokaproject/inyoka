@@ -353,7 +353,7 @@ def handle_polls(request, topic, poll_ids):
             poll = Poll.objects.get(id=int(request.POST['delete_poll']),
                                     topic=topic)
         except Poll.DoesNotExist:
-            pass
+            messages.error(request, _('The poll to delete does not exist'))
         else:
             messages.info(
                 request,
