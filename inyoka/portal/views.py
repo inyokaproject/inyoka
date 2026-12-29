@@ -67,6 +67,7 @@ from inyoka.portal.forms import (
     LoginForm,
     LostPasswordForm,
     ManageTicketReasons,
+    MemberlistForm,
     PlanetFeedSelectorForm,
     PrivateMessageForm,
     PrivateMessageFormProtected,
@@ -884,8 +885,7 @@ def user_new(request):
                 username=data['username']))
             return HttpResponseRedirect(href('portal', 'user',
                         escape(data['username']), 'edit'))
-        else:
-            generic.trigger_fix_errors_message(request)
+
     else:
         form = CreateUserForm()
     return {
@@ -1165,20 +1165,22 @@ class MemberlistView(generic.ListView):
     base_link = href('portal', 'users')
     permission_required = ()
 
+    def get_context_data(self, **kwargs):
+        kwargs.setdefault('form', MemberlistForm())
+
+        return super().get_context_data(**kwargs)
+
     def post(self, request, *args, **kwargs):
         if not request.user.has_perm('portal.change_user'):
             messages.error(request, _('You need to be logged in before you can continue.'))
             return abort_access_denied(request)
-        name = request.POST.get('user')
-        try:
-            user = User.objects.get_by_username_or_email(name)
-        except User.DoesNotExist:
-            messages.error(request,
-                format_html(_('The user “{username}” does not exist.'), username=name)
-            )
-            return HttpResponseRedirect(request.build_absolute_uri())
-        else:
+
+        form = MemberlistForm(request.POST)
+        if form.is_valid():
+            user = form.cleaned_data['user']
             return HttpResponseRedirect(user.get_absolute_url('admin'))
+        else:
+            return self.get(request, form=form)
 
 
 memberlist = MemberlistView.as_view()

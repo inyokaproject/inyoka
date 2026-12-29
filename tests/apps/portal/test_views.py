@@ -1383,6 +1383,15 @@ class TestMemberList(TestCase):
         response = self.client.post('/users/', {})
         self.assertContains(response, 'You need to be logged in before you can continue.', status_code=403)
 
+    def test_post__invalid_form(self):
+        registered_group = Group.objects.get(name=settings.INYOKA_REGISTERED_GROUP_NAME)
+        assign_perm('portal.change_user', registered_group)
+
+        response = self.client.post('/users/', {'user': ''})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(response.context['form'], 'user', errors=['This field is required.'])
+
     def test_post__with_permission(self):
         registered_group = Group.objects.get(name=settings.INYOKA_REGISTERED_GROUP_NAME)
         assign_perm('portal.change_user', registered_group)
