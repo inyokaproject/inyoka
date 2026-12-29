@@ -36,7 +36,7 @@ def get_user_autocompletion(request):
     if not autocompletable(q):
         return
     usernames = User.objects.filter(username__istartswith=q, status__exact=1)\
-                            .order_by(Length('username').asc())\
+                            .order_by(Length('username').asc(), 'username')\
                             .values_list('username', flat=True)[:MAX_AUTOCOMPLETE_ITEMS]
     return list(usernames)
 
