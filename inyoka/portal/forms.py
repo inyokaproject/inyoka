@@ -580,6 +580,27 @@ class CreateUserForm(forms.Form):
             raise forms.ValidationError(_('You need to enter a email address'))
 
 
+class MemberlistForm(forms.Form):
+    user = forms.CharField(
+        label=gettext_lazy('Choose the user you want to edit'),
+        help_text=_('You can also enter an e-mail address instead of a user name.'),
+        max_length=254,
+    )
+
+    def clean_user(self):
+        data = self.cleaned_data
+        username = data['user']
+
+        try:
+            user = User.objects.get_by_username_or_email(username)
+        except User.DoesNotExist:
+            raise forms.ValidationError(
+                format_html(_('The user “{username}” does not exist.'), username=username)
+            )
+
+        return user
+
+
 class EditUserStatusForm(forms.ModelForm):
 
     class Meta:
