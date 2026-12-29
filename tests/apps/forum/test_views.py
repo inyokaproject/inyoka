@@ -342,7 +342,7 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
             {'forum': self.forum3.pk},
         )
         self.assertEqual(response.status_code, 302)
-        print(response.content.decode())
+
         send_notification.assert_not_called()
         send_notification_for_topics.assert_called_once()
 
