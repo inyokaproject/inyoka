@@ -7,10 +7,12 @@ Test forum views.
 :copyright: (c) 2012-2026 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
+
 import shutil
+from datetime import timedelta
 from os import makedirs, path
 from random import randint
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import feedparser
 import responses
@@ -39,16 +41,52 @@ from inyoka.forum.models import (
     Forum,
     Poll,
     PollOption,
+    PollVote,
     Post,
+    PostRevision,
     Topic,
     mark_all_forums_read,
 )
-from inyoka.portal.models import Ticket, TicketReason
+from inyoka.portal.models import Subscription, Ticket, TicketReason
 from inyoka.portal.user import User
 from inyoka.portal.utils import UbuntuVersion
 from inyoka.utils.storage import storage
 from inyoka.utils.test import AntiSpamTestCaseMixin, InyokaClient, TestCase
 from inyoka.utils.urls import href, url_for
+from inyoka.wiki.models import Page
+
+
+class ForumViewTestCase(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.register_user(
+            'admin', 'admin@example.test', 'admin', False
+        )
+        self.admin.is_superuser = True
+        self.admin.save()
+
+        self.user = User.objects.register_user(
+            'user', 'user@example.test', 'user', False
+        )
+
+        self.category = Forum.objects.create(name='Category')
+        self.forum = Forum.objects.create(name='Forum', parent=self.category)
+        self.other_forum = Forum.objects.create(
+            name='Other forum', parent=self.category
+        )
+
+        self.topic = Topic.objects.create(
+            title='Test topic', author=self.admin, forum=self.forum
+        )
+        self.post = Post.objects.create(
+            text='First post', author=self.admin, topic=self.topic, position=0
+        )
+        self.second_post = Post.objects.create(
+            text='Second post', author=self.admin, topic=self.topic, position=1
+        )
+
+        self.client.defaults['HTTP_HOST'] = f'forum.{settings.BASE_DOMAIN_NAME}'
+        self.client.force_login(self.admin)
 
 
 class TestViews(AntiSpamTestCaseMixin, TestCase):
@@ -180,6 +218,15 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
         self.assertEqual(ticket.reporting_user, self.admin)
         self.assertEqual(ticket.reason, reason)
 
+    def test_create_ticket_invalid_form(self):
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/ticket/',
+            {'reason': 'invalid', 'reporter_comment': 'invalid reason'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Ticket.objects.exists())
+
     def test_create_ticket__notification_send(self):
         topic_ct = ContentType.objects.get_for_model(Topic)
         reason = TicketReason.objects.filter(content_type=topic_ct).first()
@@ -190,8 +237,7 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
             {'reason': reason.id, 'reporter_comment': 'wrong forum'},
         )
 
-        self.assertEqual(mail.outbox[0].subject,
-                         'inyokaproject.org: New ticket')
+        self.assertEqual(mail.outbox[0].subject, 'inyokaproject.org: New ticket')
 
     def test_create_ticket___subscriber_without_permission(self):
         topic_ct = ContentType.objects.get_for_model(Topic)
@@ -203,7 +249,7 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
             {'reason': reason.id, 'reporter_comment': 'wrong forum'},
         )
 
-        self.assertCountEqual(reason.subscribers.all(),[])
+        self.assertCountEqual(reason.subscribers.all(), [])
 
     def test_create_ticket_unknown_post_404(self):
         response = self.client.get('/post/9999999/ticket/')
@@ -248,6 +294,57 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
         )
 
         self.assertEqual(Topic.objects.get(id=self.topic.id).forum_id, self.forum3.id)
+
+    def test_movetopic_get_initial(self):
+        response = self.client.get(f'/topic/{self.topic.slug}/move/')
+        self.assertEqual(response.status_code, 200)
+
+    def test_movetopic_permission(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/move/',
+            {'forum': self.forum2.pk, 'edit_post': 'yes'},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_movetopic_edit_post(self):
+        self.client.force_login(self.admin)
+        with patch('inyoka.forum.views.send_notification'):
+            response = self.client.post(
+                f'/topic/{self.topic.slug}/move/',
+                {'forum': self.forum3.pk, 'edit_post': 'yes'},
+                follow=True,
+            )
+        self.assertRedirects(response, url_for(self.post, 'edit'))
+
+    def test_movetopic_invalid_form(self):
+        topic = Topic.objects.create(
+            title='Admin topic', author=self.admin, forum=self.forum2
+        )
+
+        response = self.client.post(
+            f'/topic/{topic.slug}/move/',
+            {'forum': 'invalid'},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Select a valid choice.')
+
+    @patch('inyoka.forum.views.send_notification')
+    @patch('inyoka.forum.views.send_notification_for_topics')
+    def test_movetopic_notification(
+        self, send_notification_for_topics, send_notification
+    ):
+        topic = Topic.objects.create(
+            title='Admin topic', author=self.admin, forum=self.forum2
+        )
+        response = self.client.post(
+            f'/topic/{topic.slug}/move/',
+            {'forum': self.forum3.pk},
+        )
+        self.assertEqual(response.status_code, 302)
+        print(response.content.decode())
+        send_notification.assert_not_called()
+        send_notification_for_topics.assert_called_once()
 
     def test_continue_admin_index(self):
         """The Parameter continue was renamed into next"""
@@ -433,6 +530,109 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
         self.assertEqual(valuelist(t1.pk, 'position'), list(range(0, 5)))
         self.assertEqual(valuelist(t2.pk, 'position'), [0])
 
+    def test_splittopic_missing_permission(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(f'/topic/{self.topic.slug}/split/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_splittopic_missing_selection(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/topic/{self.topic.slug}/split/', follow=True)
+
+        self.assertRedirects(response, url_for(self.topic))
+        self.assertContains(response, 'No post selected.')
+
+    def test_splittopic_circular_target(self):
+        self.client.get(
+            '/',
+            {
+                '__service__': 'forum.mark_topic_split_point',
+                'post': self.post.pk,
+                'topic': self.topic.slug,
+            },
+        )
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/split/',
+            {'action': 'add', 'topic_to_move': self.topic.slug},
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/topic/a-test-topic/split/')
+        self.assertContains(response, 'You cannot set this topic as target.')
+
+    def test_splittopic_invalid_form(self):
+        self.client.get(
+            '/',
+            {
+                '__service__': 'forum.mark_topic_split_point',
+                'post': self.post.pk,
+                'topic': self.topic.slug,
+            },
+        )
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/split/', {'action': 'invalid'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<h2>Split topic')
+
+    def test_splittopic_new_topic_hidden_first_post(self):
+        self.post.hidden = True
+        self.post.save()
+
+        self.client.get(
+            '/',
+            {
+                '__service__': 'forum.mark_topic_split_point',
+                'post': self.post.pk,
+                'topic': self.topic.slug,
+            },
+        )
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/split/',
+            {
+                'action': 'new',
+                'new_title': 'New topic',
+                'forum': self.forum3.pk,
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, '/topic/a-test-topic/split/')
+        self.assertContains(
+            response, 'The First post of the new topic must not be hidden.'
+        )
+
+    def test_splittopic_new_topic_and_edit_post(self):
+        self.client.get(
+            '/',
+            {
+                '__service__': 'forum.mark_topic_split_point',
+                'post': self.post.pk,
+                'topic': self.topic.slug,
+            },
+        )
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/split/',
+            {
+                'action': 'new',
+                'new_title': 'Split topic',
+                'forum': self.forum3.pk,
+                'ubuntu_version': '',
+                'ubuntu_distro': '',
+                'edit_post': 'yes',
+            },
+        )
+        self.assertRedirects(response, url_for(self.post, 'edit'))
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.topic.forum, self.forum3)
+
     @responses.activate
     @override_settings(INYOKA_USE_AKISMET=True)
     def test_topic_mark_ham_admin(self):
@@ -552,6 +752,16 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
         self.assertTrue(post.hidden)
         self.assertFalse(post.topic.hidden)
 
+    def test_mark_ham_spam_unknown_action(self):
+        request = RequestFactory().post('/', {'confirm': 'send'})
+        request.user = self.admin
+
+        response = views.mark_ham_spam(request, self.post.pk, action='unknown')
+
+        self.assertRedirects(
+            response, url_for(self.post), fetch_redirect_response=False
+        )
+
     @responses.activate
     @override_settings(INYOKA_USE_AKISMET=True)
     def test_post_mark_ham_user(self):
@@ -585,6 +795,218 @@ class TestViews(AntiSpamTestCaseMixin, TestCase):
         post = Post.objects.select_related('topic').get(pk=post.pk)
         self.assertFalse(post.hidden)
         self.assertFalse(post.topic.hidden)
+
+
+class TestCategoryView(ForumViewTestCase):
+    def test_category_index(self):
+        response = self.client.get(f'/category/{self.category.slug}/')
+        self.assertEqual(response.status_code, 200)
+
+    def test_unknown_category(self):
+        response = self.client.get('/category/unknown-category/')
+        self.assertEqual(response.status_code, 404)
+
+    def test_category_welcome_redirect(self):
+        self.category.welcome_title = 'Welcome'
+        self.category.welcome_text = 'Read this'
+        self.category.save()
+
+        response = self.client.get(f'/category/{self.category.slug}/')
+
+        self.assertRedirects(
+            response,
+            url_for(self.category, 'welcome'),
+            fetch_redirect_response=False,
+        )
+
+    def test_hidden_category_setting_is_returned(self):
+        self.admin.settings['hidden_forum_categories'] = [self.category.slug]
+        self.admin.save()
+
+        response = self.client.get('/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.category.slug, response.context['hidden_categories'])
+
+
+class TestForumView(ForumViewTestCase):
+    def test_category_is_not_a_forum(self):
+        response = self.client.get(f'/forum/{self.category.slug}/')
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_missing_forum(self):
+        response = self.client.get('/forum/unknown-forum/')
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_forum_welcome_redirect(self):
+        self.forum.welcome_title = 'Welcome'
+        self.forum.welcome_text = 'Read this'
+        self.forum.save()
+
+        response = self.client.get(f'/forum/{self.forum.slug}/')
+
+        self.assertRedirects(
+            response,
+            url_for(self.forum, 'welcome'),
+            fetch_redirect_response=False,
+        )
+
+
+class TestTopicList(ForumViewTestCase):
+    def test_status_code(self):
+        responses = [
+            (self.client.get('/unanswered/'), 200),
+            (self.client.get('/unsolved/'), 200),
+            (self.client.get('/egosearch/'), 200),
+            (self.client.get(f'/egosearch/{self.admin.username}/'), 404),
+            (self.client.get(f'/egosearch/{self.user.username}/'), 404),
+            (self.client.get(f'/topic_author/{self.admin.username}/'), 200),
+            (self.client.get('/last24/?version=24.04'), 200),
+            (self.client.get('/newposts/'), 200),
+            (self.client.get(f'/newposts/{self.forum.slug}/'), 200),
+            (self.client.get(f'/unanswered/{self.forum.slug}/'), 200),
+        ]
+        for response, status_code in responses:
+            with self.subTest(response=response.request):
+                self.assertEqual(response.status_code, status_code)
+
+    def test_pagination_limit(self):
+        response = self.client.get('/newposts/51/')
+        self.assertRedirects(response, href('forum'), fetch_redirect_response=False)
+
+    def test_limit_hours(self):
+        response = self.client.get('/last25/')
+        self.assertEqual(response.status_code, 404)
+
+    def test_anonymous_egosearch(self):
+        self.client.logout()
+
+        response = self.client.get('/egosearch/')
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+    def create_topic(self, title, author, replies=(), solved=False):
+        topic = Topic.objects.create(
+            title=title, author=author, forum=self.forum, solved=solved
+        )
+        for position, post_author in enumerate((author, *replies)):
+            Post.objects.create(
+                text=f'{title} post {position}',
+                author=post_author,
+                topic=topic,
+                position=position,
+            )
+        return topic
+
+    def test_unanswered_and_unsolved_filters(self):
+        unanswered = self.create_topic('Unanswered', self.user)
+        answered = self.create_topic('Answered', self.user, replies=(self.admin,))
+        self.create_topic('Solved', self.user, replies=(self.admin,), solved=True)
+
+        response = self.client.get('/unanswered/')
+        self.assertEqual(
+            set(response.context['topics'].values_list('id', flat=True)),
+            {unanswered.id},
+        )
+
+        response = self.client.get('/unsolved/')
+        self.assertEqual(
+            set(response.context['topics']),
+            {self.topic, unanswered, answered},
+        )
+
+    def test_topic_author_filter(self):
+        authored = self.create_topic('By user', self.user)
+        self.create_topic('By admin', self.admin)
+
+        response = self.client.get('/topic_author/user/')
+        self.assertEqual(
+            set(response.context['topics'].values_list('id', flat=True)),
+            {authored.id},
+        )
+
+    def test_involved_topics_include_topics_with_user_replies(self):
+        replied_to = self.create_topic('User replied', self.user, replies=(self.admin,))
+        self.create_topic('No admin reply', self.user)
+
+        response = self.client.get('/egosearch/')
+        self.assertEqual(
+            set(response.context['topics']),
+            {self.topic, replied_to},
+        )
+
+    def test_posts_by_another_user(self):
+        self.create_topic('By user', self.user, replies=(self.admin,))
+        request = RequestFactory().get('/egosearch/')
+        request.user = self.admin
+
+        response = views.topiclist(request, action='author', user=self.user.username)
+
+        self.assertIn(f'Posts by “{self.user.username}”', response.content.decode())
+
+    def test_newposts_excludes_read_topics(self):
+        self.user._readstatus.data = {self.forum.id: [None, {self.post.id}]}
+        self.user.forum_read_status = self.user._readstatus.serialize()
+        self.user.save(update_fields=('forum_read_status',))
+        self.client.force_login(self.user)
+
+        response = self.client.get('/newposts/')
+
+        self.assertNotIn(self.topic, response.context['topics'])
+
+    def test_topiclist_excludes_private_forums(self):
+        private_forum = Forum.objects.create(name='Private forum')
+        private_topic = self.create_topic('Private topic', self.user)
+        private_topic.forum = private_forum
+        private_topic.save()
+        self.client.force_login(self.user)
+
+        response = self.client.get('/newposts/')
+
+        self.assertNotIn(private_topic, response.context['topics'])
+
+    def test_topiclist_filters_by_visible_forum(self):
+        response = self.client.get(f'/unanswered/{self.forum.slug}/')
+
+        self.assertEqual(response.context['forum'], self.forum)
+
+    def test_topiclist_other_action_than_newposts(self):
+        request = RequestFactory().get('/')
+        request.user = self.admin
+
+        response = views.topiclist(request, action='author', user=self.user.username)
+
+        self.assertIn(f'Posts by “{self.user.username}”', response.content.decode())
+
+    def test_topiclist_unknown_action_raises(self):
+        request = RequestFactory().get('/')
+        request.user = self.admin
+
+        with self.assertRaises(NotImplementedError):
+            views.topiclist(request, action='unknown')
+
+    def test_topiclist_filter_hidden_forum(self):
+        private_forum = Forum.objects.create(name='Private forum')
+        topic = Topic.objects.create(
+            title='private title', author=self.admin, forum=private_forum
+        )
+        Post.objects.create(
+            text=f'{topic.title} post 0',
+            author=self.admin,
+            topic=topic,
+            position=0,
+        )
+
+        request = RequestFactory().get('/')
+        request.user = self.user
+
+        response = views.topiclist(
+            request, action='unanswered', forum=private_forum.slug
+        )
+        self.assertContains(response, 'No topics were found.')
 
 
 class TestUserPostCounter(TestCase):
@@ -628,7 +1050,7 @@ class TestUserPostCounter(TestCase):
 
     def test_delete_hidden_post(self):
         """
-        Tests that the post counter is not chaned when a hidden post is deleted.
+        Tests that the post counter is not changed when a hidden post is deleted.
         """
         topic = Topic.objects.create(forum=self.forum, author=self.user)
         Post.objects.create(author=self.user, topic=topic)
@@ -1294,6 +1716,11 @@ class TestPostEditView(AntiSpamTestCaseMixin, TestCase):
         self.client.post('/topic/newpost-title/', postdata)
         self.assertEqual(poll.votes, 1)
 
+        response = self.client.get('/topic/newpost-title/?action=vote_results')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '[ 1 ]')
+        self.assertContains(response, '1 vote')
+
     def test_new_post(self):
         topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
         Post.objects.create(
@@ -1822,6 +2249,23 @@ class TestPostEditView(AntiSpamTestCaseMixin, TestCase):
             '<div class="text"><p>edit 3</p></div>', response.content.decode(), count=1
         )
 
+    def test_edit__delete_missing_attachment(self):
+        topic = Topic.objects.create(forum=self.forum, author=self.user)
+        post = Post.objects.create(author=self.user, topic=topic)
+
+        self.client.login(username='admin', password='admin')
+
+        response = self.client.post(
+            f'/post/{post.pk}/edit/',
+            {'delete_attachment': '999999'},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response, 'The attachment with the ID “999999” does not exist.'
+        )
+
     def test_edit_first_post(self):
         topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
         post = Post.objects.create(
@@ -2052,6 +2496,759 @@ class TestPostEditView(AntiSpamTestCaseMixin, TestCase):
             '<div class="text"><p>edited text 4</p></div>', content, count=1
         )
 
+    def test_reply_cancel__anonymous(self):
+        topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
+        response = self.client.post(
+            f'/topic/{topic.slug}/reply/',
+            {'cancel': 'yes'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+    def test_reply_cancel(self):
+        topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
+        Post.objects.create(
+            text='First post3', author=self.user, topic=topic, position=0
+        )
+
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            f'/topic/{topic.slug}/reply/',
+            {'cancel': 'yes'},
+            follow=True,
+        )
+        self.assertRedirects(response, url_for(topic))
+
+    def test_reply_locked_topic(self):
+        topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
+        topic.locked = True
+        topic.save()
+
+        self.client.force_login(self.user)
+        response = self.client.get(f'/topic/{topic.slug}/reply/')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], href('forum', 'topic', 'topic'))
+
+    def test_hidden_topic_reply(self):
+        """A normal user should not be allowed to reply to a hidden topic."""
+        topic = Topic.objects.create(
+            title='topic', author=self.admin, forum=self.forum, hidden=True
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(f'/topic/{topic.slug}/reply/', follow=True)
+        self.assertRedirects(response, url_for(topic), target_status_code=403)
+
+    def test_hidden_topic_author_reply(self):
+        """The author of a topic should not be allowed to reply to a hidden topic."""
+        topic = Topic.objects.create(
+            title='topic', author=self.user, forum=self.forum, hidden=True
+        )
+        post = Post.objects.create(
+            text='First post123', author=self.user, topic=topic, position=0
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(f'/topic/{topic.slug}/reply/', follow=True)
+        self.assertContains(response, post.text)
+        self.assertContains(
+            response, 'You cannot reply in this topic because it is hidden.'
+        )
+        self.assertRedirects(response, url_for(topic))
+
+        response = self.client.post(
+            f'/topic/{topic.slug}/reply/',
+            data={'text': 'test 1 text', 'send': True},
+            follow=True,
+        )
+        self.assertContains(
+            response, 'You cannot reply in this topic because it is hidden.'
+        )
+        self.assertRedirects(response, url_for(topic))
+        self.assertEqual(topic.posts.count(), 1)
+
+    def test_hidden_topic_view_for_author_and_moderator(self):
+        topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
+        topic.hidden = True
+        topic.save()
+
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+    def test_viewtopic_last_page(self):
+        topic = Topic.objects.create(title='topic', author=self.admin, forum=self.forum)
+        response = self.client.get(f'/topic/{topic.slug}/last/')
+        self.assertEqual(response.status_code, 302)
+
+        response = self.client.get(f'/topic/{topic.slug}/2/')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+    def test_viewtopic_hidden_topic_regular_user(self):
+        topic = Topic.objects.create(
+            title='topic15689', author=self.admin, forum=self.forum, hidden=True
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_viewtopic_hidden_topic_author(self):
+        topic = Topic.objects.create(
+            title='topi c15689', author=self.user, forum=self.forum, hidden=True
+        )
+        Post.objects.create(
+            text='First post', author=self.user, topic=topic, position=0
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, topic.title)
+
+    def test_viewtopic_hidden_topic_moderator(self):
+        topic = Topic.objects.create(
+            title='hidden topic', author=self.admin, forum=self.forum, hidden=True
+        )
+        Post.objects.create(text='Hidden post', author=self.admin, topic=topic)
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'This topic is not visible for regular users.')
+
+    def test_viewtopic_team_icon(self):
+        topic = Topic.objects.create(
+            title='Public topic', author=self.user, forum=self.public_forum
+        )
+        Post.objects.create(
+            text='Public post', author=self.user, topic=topic, position=0
+        )
+        self.client.force_login(self.admin)
+
+        with patch('inyoka.forum.views.storage', {'team_icon': 'team.png'}):
+            response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['team_icon_url'], href('media', 'team.png'))
+
+    def test_viewtopic_splitposts(self):
+        topic = Topic.objects.create(
+            title='Public topic', author=self.user, forum=self.public_forum
+        )
+        post = Post.objects.create(
+            text='Public post', author=self.user, topic=topic, position=0
+        )
+        self.client.force_login(self.admin)
+
+        self.client.get(
+            '/',
+            {
+                '__service__': 'forum.mark_topic_split_point',
+                'post': post.pk,
+                'topic': topic.slug,
+            },
+        )
+
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['marked_split_posts'], [str(post.pk)])
+
+    def test_viewtopic_anonymous_user(self):
+        topic = Topic.objects.create(
+            title='Public topic', author=self.user, forum=self.public_forum
+        )
+        Post.objects.create(text='Public post', author=self.user, topic=topic)
+        self.client.logout()
+
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_viewtopic_redirects_for_unread_welcome_message(self):
+        self.forum.welcome_title = 'Welcome'
+        self.forum.welcome_text = 'Read this'
+        self.forum.save()
+        topic = Topic.objects.create(title='Topic', author=self.admin, forum=self.forum)
+        Post.objects.create(text='First post', author=self.admin, topic=topic)
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/topic/{topic.slug}/')
+
+        self.assertRedirects(
+            response,
+            url_for(self.forum, 'welcome'),
+            fetch_redirect_response=False,
+        )
+
+    def test_viewtopic_last_page_redirects_to_last_page(self):
+        topic = Topic.objects.create(title='Topic', author=self.admin, forum=self.forum)
+        Post.objects.create(text='First post', author=self.admin, topic=topic)
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/topic/{topic.slug}/last/')
+
+        self.assertRedirects(response, url_for(topic), fetch_redirect_response=False)
+
+    def test_vote_requires_permission(self):
+        topic = Topic.objects.create(
+            title='Topic with poll', author=self.admin, forum=self.public_forum
+        )
+        Post.objects.create(text='First post', author=self.admin, topic=topic)
+        topic.has_poll = True
+        topic.save()
+        poll = Poll.objects.create(question='Question', topic=topic)
+        option = PollOption.objects.create(poll=poll, name='Option')
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f'/topic/{topic.slug}/', {'vote': 'submit', f'poll_{poll.pk}': option.pk}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_vote_multiple_and_single_polls(self):
+        topic = Topic.objects.create(title='Topic', author=self.admin, forum=self.forum)
+        Post.objects.create(text='First post', author=self.admin, topic=topic)
+        topic.has_poll = True
+        topic.save()
+        multiple = Poll.objects.create(
+            question='Multiple', topic=topic, multiple_votes=True
+        )
+        multiple_options = [
+            PollOption.objects.create(poll=multiple, name=name)
+            for name in ('One', 'Two')
+        ]
+        participated = Poll.objects.create(question='Already voted', topic=topic)
+        participated_option = PollOption.objects.create(
+            poll=participated, name='Already'
+        )
+        PollVote.objects.create(poll=participated, voter=self.admin)
+        ended = Poll.objects.create(
+            question='Ended', topic=topic, end_time=timezone.now() - timedelta(days=1)
+        )
+        ended_option = PollOption.objects.create(poll=ended, name='Ended option')
+        empty = Poll.objects.create(question='No vote', topic=topic)
+        PollOption.objects.create(poll=empty, name='No selection')
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            f'/topic/{topic.slug}/',
+            {
+                'vote': 'submit',
+                f'poll_{multiple.pk}': [option.pk for option in multiple_options],
+                f'poll_{participated.pk}': participated_option.pk,
+                f'poll_{ended.pk}': ended_option.pk,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(multiple.options.order_by('pk').values_list('votes', flat=True)),
+            [1, 1],
+        )
+        self.assertEqual(participated.options.get().votes, 0)
+        self.assertEqual(ended.options.get().votes, 0)
+        self.assertEqual(empty.options.get().votes, 0)
+        self.assertContains(response, 'The poll already ended.')
+
+    def test_quote_hidden_post_as_moderator(self):
+        topic = Topic.objects.create(title='Topic', author=self.admin, forum=self.forum)
+        post = Post.objects.create(
+            text='Hidden post', author=self.admin, topic=topic, hidden=True
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/post/{post.pk}/quote/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_cancel_newtopic(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            f'/forum/{self.forum.slug}/newtopic/', {'cancel': 'yes'}
+        )
+
+        self.assertRedirects(
+            response, url_for(self.forum), fetch_redirect_response=False
+        )
+
+    def test_cancel_quote(self):
+        self.client.force_login(self.admin)
+        topic = Topic.objects.create(title='Topic', author=self.admin, forum=self.forum)
+        post = Post.objects.create(text='Quote source', author=self.admin, topic=topic)
+
+        response = self.client.post(f'/post/{post.pk}/quote/', {'cancel': 'yes'})
+
+        self.assertRedirects(
+            response, href('forum', 'post', post.pk), fetch_redirect_response=False
+        )
+
+    def test_locked_post_edit_message(self):
+        topic = Topic.objects.create(title='Topic', author=self.admin, forum=self.forum)
+        post = Post.objects.create(text='Post', author=self.admin, topic=topic)
+        self.client.force_login(self.admin)
+
+        with patch.object(Post, 'lock', return_value='another user'):
+            response = self.client.get(f'/post/{post.pk}/edit/')
+
+        self.assertContains(response, 'currently being edited by “another user”')
+
+    def test_locked_topic_reply_by_moderator(self):
+        topic = Topic.objects.create(
+            title='Locked topic', author=self.admin, forum=self.forum, locked=True
+        )
+        Post.objects.create(text='First post', author=self.admin, topic=topic)
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/topic/{topic.slug}/reply/')
+
+        self.assertContains(response, 'You are replying to a locked topic.')
+
+    def test_duplicate_newtopic_redirects_to_existing_topic(self):
+        existing_topic = Topic.objects.create(
+            title='Existing topic', author=self.admin, forum=self.forum
+        )
+        Post.objects.create(
+            text='Duplicate text', author=self.admin, topic=existing_topic
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            f'/forum/{self.forum.slug}/newtopic/',
+            {
+                'title': 'Duplicate topic',
+                'text': 'Duplicate text',
+                'send': 'yes',
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, url_for(existing_topic))
+        self.assertContains(
+            response,
+            'This topic was already created. Please think about editing your topic before creating a new one.',
+        )
+
+    def test_non_moderator_cannot_mark_newtopic_sticky(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f'/forum/{self.public_forum.slug}/newtopic/',
+            {
+                'title': 'Sticky topic',
+                'text': 'Post text',
+                'sticky': 'on',
+                'send': 'yes',
+            },
+            follow=True,
+        )
+
+        self.assertContains(
+            response, 'You are not allowed to mark this topic as "important".'
+        )
+        self.assertFalse(Topic.objects.get(title='Sticky topic').sticky)
+
+    @responses.activate
+    @override_settings(INYOKA_USE_AKISMET=True, WIKI_DISCUSSION_FORUM='public-forum')
+    @patch('inyoka.forum.views.send_discussion_notification')
+    def test_spam_wiki_discussion_skips_notification(self, send_notification):
+        page = Page.objects.create(
+            'ExistingPage', 'Existing page text', user=self.admin
+        )
+        self.client.force_login(self.user)
+        self.make_valid_key()
+        self.make_spam()
+
+        response = self.client.post(
+            f'/new_discussion/{page.name}/',
+            {
+                'title': page.name,
+                'text': 'spam discussion',
+                'ubuntu_distro': constants.get_distro_choices()[2][0],
+                'send': 'yes',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        send_notification.assert_not_called()
+        page.refresh_from_db()
+        self.assertTrue(page.topic.hidden)
+
+    def test_posting_disabled(self):
+        with override_settings(FORUM_DISABLE_POSTING=True):
+            response = self.client.get(
+                f'/forum/{self.forum.slug}/newtopic/', follow=True
+            )
+
+        self.assertRedirects(response, href('forum'))
+        self.assertContains(response, 'Post functionality is currently disabled.')
+
+    def test_newtopic_rejects_category(self):
+        response = self.client.get(f'/forum/{self.category.slug}/newtopic/')
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_add_poll_option_duration_and_delete_unbound_poll(self):
+        self.client.force_login(self.admin)
+        path_newtopic = f'/forum/{self.forum.slug}/newtopic/'
+
+        response = self.client.post(
+            path_newtopic,
+            {
+                'question': 'Question',
+                'options': ['One', 'Two'],
+                'duration': '2',
+                'add_poll': 'yes',
+            },
+        )
+        poll = Poll.objects.get()
+        self.assertGreater(poll.end_time, timezone.now())
+
+        response = self.client.post(path_newtopic, {'add_option': 'yes'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['options']), 3)
+
+        response = self.client.post(path_newtopic, {'delete_poll': str(poll.pk)})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Poll.objects.filter(pk=poll.pk).exists())
+
+        response = self.client.post(path_newtopic, {'delete_poll': '999999'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'The poll to delete does not exist')
+
+    def test_invalid_attachment_form(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            f'/forum/{self.forum.slug}/newtopic/', {'attach': 'yes'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context['attach_form'].errors['attachment'],
+            ['This field is required.'],
+        )
+
+    def test_attachment_upload_duplicate_override_delete_and_save(self):
+        self.client.force_login(self.admin)
+        path_newtopic = f'/forum/{self.forum.slug}/newtopic/'
+        attachment_path = path.join(path.dirname(__file__), 'test_attachment.png')
+
+        with open(attachment_path, 'rb') as uploaded_file:
+            response = self.client.post(
+                path_newtopic,
+                {
+                    'attachment': uploaded_file,
+                    'filename': 'repeat.png',
+                    'attach': 'yes',
+                },
+            )
+        attachment = Attachment.objects.get()
+        self.assertContains(response, 'was added successfully')
+
+        with open(attachment_path, 'rb') as uploaded_file:
+            response = self.client.post(
+                path_newtopic,
+                {
+                    'attachment': uploaded_file,
+                    'filename': 'repeat.png',
+                    'attachments': str(attachment.pk),
+                    'attach': 'yes',
+                },
+            )
+        self.assertContains(response, 'does already exist')
+        self.assertEqual(Attachment.objects.count(), 1)
+
+        with open(attachment_path, 'rb') as uploaded_file:
+            response = self.client.post(
+                path_newtopic,
+                {
+                    'attachment': uploaded_file,
+                    'filename': 'repeat.png',
+                    'override': 'yes',
+                    'attachments': str(attachment.pk),
+                    'attach': 'yes',
+                },
+            )
+        attachment = Attachment.objects.get()
+        self.assertContains(response, 'was added successfully')
+
+        response = self.client.post(
+            path_newtopic,
+            {
+                'attachments': str(attachment.pk),
+                'delete_attachment': str(attachment.pk),
+            },
+        )
+        self.assertFalse(Attachment.objects.exists())
+
+        with open(attachment_path, 'rb') as uploaded_file:
+            self.client.post(
+                path_newtopic,
+                {
+                    'attachment': uploaded_file,
+                    'filename': 'attached.png',
+                    'attach': 'yes',
+                },
+            )
+        attachment = Attachment.objects.get()
+        response = self.client.post(
+            path_newtopic,
+            {
+                'title': 'Topic with attachment',
+                'text': 'Post text',
+                'attachments': str(attachment.pk),
+                'send': 'yes',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        attachment.refresh_from_db()
+        self.assertIsNotNone(attachment.post_id)
+        post = attachment.post
+
+        response = self.client.post(
+            f'/post/{post.pk}/edit/',
+            {
+                'title': post.topic.title,
+                'text': 'Edited with attachment',
+                'attachments': str(attachment.pk),
+                'send': 'yes',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
+    def test_handle_attachments_removes_deleted_id_from_selection(self):
+        attachment_path = path.join(path.dirname(__file__), 'test_attachment.png')
+        with open(attachment_path, 'rb') as uploaded_file:
+            attachment = Attachment.create(
+                'selected.png', uploaded_file, 'image/png', []
+            )
+        att_ids = [attachment.pk]
+        request = RequestFactory().post('/', {'delete_attachment': str(attachment.pk)})
+        request._messages = Mock()
+
+        with patch.object(Attachment, 'delete') as delete_attachment:
+            views.handle_attachments(request, None, att_ids)
+
+        self.assertEqual(att_ids, [])
+        delete_attachment.assert_called_once_with()
+
+    def test_cancel_edit_without_target(self):
+        request = RequestFactory().post('/', {'cancel': 'yes'})
+        request.user = self.admin
+
+        response = views.edit(request)
+
+        self.assertRedirects(response, href('forum'), fetch_redirect_response=False)
+
+    def test_cancel_post_edit_unlocks_post(self):
+        topic = Topic.objects.create(
+            title='Test topic', author=self.admin, forum=self.forum
+        )
+        Post.objects.create(
+            text='First post', author=self.admin, topic=topic, position=0
+        )
+        second_post = Post.objects.create(
+            text='Second post', author=self.admin, topic=topic, position=1
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            f'/post/{second_post.pk}/edit/',
+            {'cancel': 'yes'},
+        )
+        self.assertRedirects(
+            response, url_for(second_post), fetch_redirect_response=False
+        )
+
+    def test_edit_post_permission_denied(self):
+        topic = Topic.objects.create(
+            title='Test topic', author=self.admin, forum=self.forum
+        )
+        post = Post.objects.create(
+            text='First post', author=self.admin, topic=topic, position=0
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.post(
+            f'/post/{post.pk}/edit/',
+            {'text': 'Changed'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], url_for(topic))
+
+    def test_unknown_page_discussion_redirect(self):
+        response = self.client.get('/new_discussion/Unknown%20Page/', follow=True)
+
+        self.assertRedirects(response, href('wiki', 'wiki', 'create', 'Unknown_Page'))
+        self.assertContains(response, 'does not exist. However, you can create it now.')
+
+    def test_new_wiki_discussion_page__wiki_discussion_forum_missing(self):
+        Page.objects.create('ExistingPage', 'Existing page text', user=self.admin)
+
+        response = self.client.get('/new_discussion/ExistingPage/')
+        self.assertContains(
+            response, 'No discussion is linked yet to the article', status_code=404
+        )
+
+        response = self.client.post(
+            '/new_discussion/ExistingPage/',
+            {
+                'title': 'Discussion',
+                'text': 'Discussion text',
+                'send': 'yes',
+            },
+            follow=True,
+        )
+        self.assertContains(
+            response, 'No discussion is linked yet to the article', status_code=404
+        )
+
+    def test_new_wiki_discussion_page__anonymous(self):
+        Page.objects.create('ExistingPage', 'Existing page text', user=self.admin)
+        Forum.objects.create(name=settings.WIKI_DISCUSSION_FORUM, parent=self.category)
+
+        response = self.client.get('/new_discussion/ExistingPage/')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+        response = self.client.post(
+            '/new_discussion/ExistingPage/',
+            {
+                'title': 'Discussion',
+                'text': 'Discussion text',
+                'send': 'yes',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+    def test_new_wiki_discussion_page__missing_permissions(self):
+        self.client.force_login(self.user)
+        Page.objects.create('ExistingPage', 'Existing page text', user=self.admin)
+
+        Forum.objects.create(name=settings.WIKI_DISCUSSION_FORUM, parent=self.category)
+
+        response = self.client.get('/new_discussion/ExistingPage/', follow=True)
+        self.assertContains(
+            response, 'No discussion is linked yet to the article', status_code=403
+        )
+
+        response = self.client.post(
+            '/new_discussion/ExistingPage/',
+            {
+                'title': 'Discussion',
+                'text': 'Discussion text',
+                'send': 'yes',
+            },
+            follow=True,
+        )
+        self.assertContains(
+            response, 'No discussion is linked yet to the article', status_code=403
+        )
+
+    def test_new_wiki_discussion_page(self):
+        self.client.force_login(self.admin)
+        page = Page.objects.create(
+            'ExistingPage', 'Existing page text', user=self.admin
+        )
+        self.assertIsNone(page.topic)
+
+        Forum.objects.create(name=settings.WIKI_DISCUSSION_FORUM, parent=self.category)
+
+        response = self.client.get('/new_discussion/ExistingPage/', follow=True)
+        self.assertContains(response, 'No discussion is linked yet to the article')
+        self.assertNotContains(response, 'The post was saved successfully.')
+
+        response = self.client.post(
+            '/new_discussion/ExistingPage/',
+            {
+                'title': 'Discussion',
+                'text': 'Discussion12356text',
+                'send': 'yes',
+            },
+            follow=True,
+        )
+        self.assertContains(response, 'No discussion is linked yet to the article')
+        self.assertContains(response, 'The post was saved successfully.')
+        self.assertContains(response, 'Discussion12356text')
+
+        page.refresh_from_db()
+        self.assertIsNotNone(page.topic)
+
+    def test_post_edit_locked(self):
+        topic = Topic.objects.create(
+            title='Test topic', author=self.user, forum=self.forum, locked=True
+        )
+        post = Post.objects.create(
+            text='First post', author=self.user, topic=topic, position=0
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/post/{post.pk}/edit/')
+        self.assertEqual(response.status_code, 200)
+
+    def test_post_edit_locked__normal_user(self):
+        topic = Topic.objects.create(
+            title='Test topic', author=self.user, forum=self.forum, locked=True
+        )
+        post = Post.objects.create(
+            text='First post', author=self.user, topic=topic, position=0
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(f'/post/{post.pk}/edit/', follow=True)
+        self.assertRedirects(response, url_for(topic))
+        self.assertContains(response, 'You cannot edit this post.')
+
+    def test_post_edit_hidden_topic(self):
+        topic = Topic.objects.create(
+            title='Test topic', author=self.user, forum=self.forum, hidden=True
+        )
+        post = Post.objects.create(
+            text='First post', author=self.user, topic=topic, position=0
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/post/{post.pk}/edit/')
+        self.assertEqual(response.status_code, 200)
+
+    def test_post_edit_hidden_post(self):
+        topic = Topic.objects.create(
+            title='Test topic',
+            author=self.user,
+            forum=self.forum,
+        )
+        post = Post.objects.create(
+            text='First post', author=self.user, topic=topic, position=0, hidden=True
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(f'/post/{post.pk}/edit/')
+        self.assertEqual(response.status_code, 200)
+
+    def test_quote_hidden_post_permission(self):
+        topic = Topic.objects.create(
+            title='Test topic',
+            author=self.admin,
+            forum=self.forum,
+        )
+        post = Post.objects.create(
+            text='First post', author=self.admin, topic=topic, position=0, hidden=True
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(f'/post/{post.pk}/quote/')
+        self.assertEqual(response.status_code, 403)
+
 
 class TestWelcomeMessageView(TestCase):
     def setUp(self):
@@ -2079,7 +3276,7 @@ class TestWelcomeMessageView(TestCase):
             self.forum_welcome.welcome_read_users.filter(pk=self.user.pk).exists()
         )
 
-    def test_post_not_deny(self):
+    def test_post_deny(self):
         request = RequestFactory().post('/fake/', {})
         request.user = self.user
 
@@ -2101,6 +3298,10 @@ class TestWelcomeMessageView(TestCase):
         self.assertFalse(
             self.forum_no_welcome.welcome_read_users.filter(pk=self.user.pk).exists()
         )
+
+    def test_welcome_without_message_returns_404(self):
+        response = self.client.get(f'/forum/{self.forum_welcome.slug}/welcome/')
+        self.assertEqual(response.status_code, 404)
 
 
 class TestPostView(TestCase):
@@ -2467,6 +3668,12 @@ class TestPostFeed(TestCase):
                 'Edubuntu 22.04 (Jammy Jellyfish)',
             ],
         )
+
+    def test_categories_without_version_info(self):
+        with patch.object(Topic, 'get_version_info', return_value=None):
+            categories = views.ForumAtomFeed().item_categories(self.topic)
+
+        self.assertEqual(categories, [self.forum.name])
 
     def test_content_exact(self):
         response = self.client.get('/feeds/full/10/')
@@ -3108,9 +4315,44 @@ class TestPostlistView(TestCase):
             ],
         )
 
+    def test_postlist_non_existent_user(self):
+        response = self.client.get('/author/unknown-user/')
+        self.assertEqual(response.status_code, 404)
+
+    def test_author__filter_topic__anonymous(self):
+        response = self.client.get(
+            f'/author/{self.admin.username}/topic/{self.topic.slug}/'
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('login', response['Location'])
+
+    def test_author__filter_topic(self):
+        self.client.force_login(user=self.admin)
+        response = self.client.get(
+            f'/author/{self.user.username}/topic/{self.topic.slug}/', follow=True
+        )
+        self.assertContains(response, url_for(self.topic))
+        self.assertContains(response, self.topic.title)
+        self.assertNotContains(response, url_for(self.topic2))
+
+    def test_author__filter_forum(self):
+        self.client.force_login(user=self.admin)
+        response = self.client.get(
+            f'/author/{self.user.username}/forum/{self.forum.slug}/'
+        )
+        self.assertContains(response, url_for(self.topic))
+        self.assertContains(response, self.topic.title)
+        self.assertNotContains(response, url_for(self.topic2))
+
+    def test_author__filter_forum__anonymous(self):
+        response = self.client.get(
+            f'/author/{self.admin.username}/forum/{self.forum.slug}/'
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('login', response['Location'])
+
 
 class TestLockTopic(TestCase):
-
     def setUp(self):
         super().setUp()
 
@@ -3146,16 +4388,19 @@ class TestLockTopic(TestCase):
     def test_get_returns_form(self):
         response = self.client.get(
             f'http://forum.{settings.BASE_DOMAIN_NAME}/topic/test-not-exisitng-topic/lock/',
-            follow=True
+            follow=True,
         )
 
-        self.assertContains(response, 'form action="http://forum.ubuntuusers.local:8080/topic/test-not-exisitng-topic/lock/"')
+        self.assertContains(
+            response,
+            'form action="http://forum.ubuntuusers.local:8080/topic/test-not-exisitng-topic/lock/"',
+        )
 
     def test_not_existing_topic(self):
         response = self.client.post(
             f'http://forum.{settings.BASE_DOMAIN_NAME}/topic/test-not-exisitng-topic/lock/',
             data={'confirm': '(Un)lock'},
-            follow=True
+            follow=True,
         )
 
         self.assertEqual(response.status_code, 404)
@@ -3166,16 +4411,11 @@ class TestLockTopic(TestCase):
         self.client.force_login(user=self.admin)
 
         response = self.client.post(
-            url_for(self.topic, action='lock'),
-            {'confirm': 'send'},
-            follow=True
+            url_for(self.topic, action='lock'), {'confirm': 'send'}, follow=True
         )
 
         self.assertContains(response, 'The topic was locked.')
-        self.assertRedirects(
-            response,
-            f'{url_for(self.topic)}1/'
-        )
+        self.assertRedirects(response, f'{url_for(self.topic)}1/')
         self.topic.refresh_from_db()
         self.assertTrue(self.topic.locked)
 
@@ -3187,25 +4427,18 @@ class TestLockTopic(TestCase):
         self.client.force_login(user=self.admin)
 
         response = self.client.post(
-            url_for(self.topic, action='unlock'),
-            {'confirm': 'send'},
-            follow=True
+            url_for(self.topic, action='unlock'), {'confirm': 'send'}, follow=True
         )
 
         self.assertContains(response, 'The topic was unlocked.')
-        self.assertRedirects(
-            response,
-            f'{url_for(self.topic)}1/'
-        )
+        self.assertRedirects(response, f'{url_for(self.topic)}1/')
         self.topic.refresh_from_db()
         self.assertFalse(self.topic.locked)
 
     def test_POST_lock_topic_without_permission(self):
         """Test that regular user cannot lock a topic."""
         response = self.client.post(
-            url_for(self.topic, action='lock'),
-            {'confirm': 'send'},
-            follow=True
+            url_for(self.topic, action='lock'), {'confirm': 'send'}, follow=True
         )
 
         self.assertEqual(response.status_code, 403)
@@ -3218,14 +4451,13 @@ class TestLockTopic(TestCase):
         But only those with a permission in the forum, can perform the lock action
         (see test method for POST)
         """
-        response = self.client.get(
-            url_for(self.topic, action='lock'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='lock'), follow=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response,
-                            f'<form action="http://forum.{settings.BASE_DOMAIN_NAME}/topic/test-topic/lock/" method="post">')
+        self.assertContains(
+            response,
+            f'<form action="http://forum.{settings.BASE_DOMAIN_NAME}/topic/test-topic/lock/" method="post">',
+        )
         self.topic.refresh_from_db()
         self.assertFalse(self.topic.locked)
 
@@ -3234,14 +4466,11 @@ class TestLockTopic(TestCase):
         """Test that anonymous user is redirected to login."""
         self.client.logout()
 
-        response = self.client.get(
-            url_for(self.topic, action='lock'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='lock'), follow=True)
 
         self.assertRedirects(
             response,
-            f'//{settings.BASE_DOMAIN_NAME}/login/?next=http%3A//forum.ubuntuusers.local%3A8080/topic/test-topic/lock/'
+            f'//{settings.BASE_DOMAIN_NAME}/login/?next=http%3A//forum.ubuntuusers.local%3A8080/topic/test-topic/lock/',
         )
 
     def test_lock_topic_with_page_parameter(self):
@@ -3251,7 +4480,7 @@ class TestLockTopic(TestCase):
         response = self.client.post(
             'http://forum.%s/topic/test-topic/3/lock/' % settings.BASE_DOMAIN_NAME,
             {'confirm': 'send'},
-            follow=True
+            follow=True,
         )
 
         self.assertEqual(response.redirect_chain, [(f'{url_for(self.topic)}3/', 302)])
@@ -3268,7 +4497,7 @@ class TestLockTopic(TestCase):
         response = self.client.post(
             'http://forum.%s/topic/test-topic/2/unlock/' % settings.BASE_DOMAIN_NAME,
             {'confirm': 'send'},
-            follow=True
+            follow=True,
         )
 
         self.assertEqual(response.redirect_chain, [(f'{url_for(self.topic)}2/', 302)])
@@ -3277,7 +4506,6 @@ class TestLockTopic(TestCase):
 
 
 class TestSolveTopic(TestCase):
-
     def setUp(self):
         super().setUp()
 
@@ -3318,10 +4546,7 @@ class TestSolveTopic(TestCase):
             title='Private Topic', author=self.admin, forum=private_forum
         )
 
-        response = self.client.get(
-            url_for(private_topic, action='solve'),
-            follow=True
-        )
+        response = self.client.get(url_for(private_topic, action='solve'), follow=True)
 
         self.assertEqual(response.status_code, 403)
         private_topic.refresh_from_db()
@@ -3330,16 +4555,10 @@ class TestSolveTopic(TestCase):
     def test_solve_topic_success(self):
         self.assertEqual(self.topic.solved, False)
 
-        response = self.client.get(
-            url_for(self.topic, action='solve'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='solve'), follow=True)
 
         self.assertContains(response, 'was marked as solved')
-        self.assertRedirects(
-            response,
-            f'{url_for(self.topic)}1/'
-        )
+        self.assertRedirects(response, f'{url_for(self.topic)}1/')
         self.topic.refresh_from_db()
         self.assertTrue(self.topic.solved)
 
@@ -3347,16 +4566,10 @@ class TestSolveTopic(TestCase):
         self.topic.solved = True
         self.topic.save()
 
-        response = self.client.get(
-            url_for(self.topic, action='unsolve'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='unsolve'), follow=True)
 
         self.assertContains(response, 'was marked as unsolved')
-        self.assertRedirects(
-            response,
-            f'{url_for(self.topic)}1/'
-        )
+        self.assertRedirects(response, f'{url_for(self.topic)}1/')
         self.topic.refresh_from_db()
         self.assertFalse(self.topic.solved)
 
@@ -3370,7 +4583,7 @@ class TestSolveTopic(TestCase):
 
         response = self.client.get(
             'http://forum.{settings.BASE_DOMAIN_NAME}/topic/test-topic/3/solve/',
-            follow=True
+            follow=True,
         )
 
         self.assertEqual(response.redirect_chain, [(f'{url_for(self.topic)}3/', 302)])
@@ -3382,10 +4595,7 @@ class TestSolveTopic(TestCase):
         self.topic.locked = True
         self.topic.save()
 
-        response = self.client.get(
-            url_for(self.topic, action='solve'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='solve'), follow=True)
 
         self.assertEqual(response.status_code, 403)
 
@@ -3395,15 +4605,9 @@ class TestSolveTopic(TestCase):
 
         self.client.force_login(user=self.admin)
 
-        response = self.client.get(
-            url_for(self.topic, action='solve'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='solve'), follow=True)
 
-        self.assertRedirects(
-            response,
-            f'{url_for(self.topic)}1/'
-        )
+        self.assertRedirects(response, f'{url_for(self.topic)}1/')
         self.topic.refresh_from_db()
         self.assertTrue(self.topic.solved)
 
@@ -3411,10 +4615,7 @@ class TestSolveTopic(TestCase):
         self.topic.hidden = True
         self.topic.save()
 
-        response = self.client.get(
-            url_for(self.topic, action='solve'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='solve'), follow=True)
 
         self.assertEqual(response.status_code, 403)
         self.topic.refresh_from_db()
@@ -3425,19 +4626,516 @@ class TestSolveTopic(TestCase):
     def test_solve_topic__anonymous_user__no_permission(self):
         self.client.logout()
 
-        response = self.client.get(
-            url_for(self.topic, action='solve'),
-            follow=True
-        )
+        response = self.client.get(url_for(self.topic, action='solve'), follow=True)
 
         self.assertRedirects(
             response,
-            f'//{settings.BASE_DOMAIN_NAME}/login/?next=http%3A//forum.ubuntuusers.local%3A8080/topic/test-topic/solve/'
+            f'//{settings.BASE_DOMAIN_NAME}/login/?next=http%3A//forum.ubuntuusers.local%3A8080/topic/test-topic/solve/',
         )
 
     def test_not_existing_topic(self):
         response = self.client.get(
             f'http://forum.{settings.BASE_DOMAIN_NAME}/topic/test-not-exisitng-topic/solve/',
-            follow=True
+            follow=True,
         )
         self.assertEqual(response.status_code, 404)
+
+
+class TestSubscribeForum(ForumViewTestCase):
+    def test_create_subscriptions(self):
+        response = self.client.get(f'/forum/{self.forum.slug}/subscribe/')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Subscription.objects.user_subscribed(self.admin, self.forum))
+
+    def test_next_redirection(self):
+        next_url = url_for(self.forum)
+        response = self.client.get(
+            f'/forum/{self.forum.slug}/subscribe/?next={next_url}'
+        )
+        self.assertRedirects(response, next_url, fetch_redirect_response=False)
+
+    def test_create_subscription_twice(self):
+        self.client.get(f'/forum/{self.forum.slug}/subscribe/')
+        self.client.get(f'/forum/{self.forum.slug}/subscribe/')
+
+        self.assertTrue(Subscription.objects.user_subscribed(self.admin, self.forum))
+
+    def test_missing_forum(self):
+        response = self.client.get('/forum/no-longer-here/subscribe/')
+        self.assertRedirects(response, href('forum'), fetch_redirect_response=False)
+
+    def test_forum_without_view_permission_is_denied(self):
+        self.client.force_login(self.user)
+        response = self.client.get(f'/forum/{self.forum.slug}/subscribe/')
+        self.assertEqual(response.status_code, 403)
+
+
+class TestUnsubscribeForum(ForumViewTestCase):
+    def test_unsubscribe(self):
+        subscription = Subscription.objects.create(
+            user=self.admin, content_object=self.forum
+        )
+        response = self.client.get(f'/forum/{self.forum.slug}/unsubscribe/')
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Subscription.objects.filter(pk=subscription.pk).exists())
+
+    def test_unsubscribe_not_existing_subscription(self):
+        response = self.client.get(f'/forum/{self.forum.slug}/unsubscribe/')
+        self.assertRedirects(
+            response, url_for(self.forum), fetch_redirect_response=False
+        )
+
+    def test_next(self):
+        next_url = url_for(self.forum)
+        response = self.client.get(
+            f'/forum/{self.forum.slug}/unsubscribe/?next={next_url}'
+        )
+        self.assertRedirects(response, next_url, fetch_redirect_response=False)
+
+    def test_unsubscribe_not_existing_forum(self):
+        response = self.client.get('/forum/no-longer-here/unsubscribe/')
+        self.assertRedirects(response, href('forum'), fetch_redirect_response=False)
+
+
+class TestSubscribeTopic(ForumViewTestCase):
+    def test_create_subscriptions(self):
+        response = self.client.get(f'/topic/{self.topic.slug}/subscribe')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Subscription.objects.user_subscribed(self.admin, self.topic))
+
+    def test_next_url(self):
+        next_url = url_for(self.topic)
+        response = self.client.get(
+            f'/topic/{self.topic.slug}/subscribe?next={next_url}'
+        )
+        self.assertRedirects(response, next_url, fetch_redirect_response=False)
+
+    def test_not_existing_topic(self):
+        response = self.client.get('/topic/no-longer-here/subscribe')
+        self.assertRedirects(response, href('forum'), fetch_redirect_response=False)
+
+    def test_topic_without_view_permission_is_denied(self):
+        self.client.force_login(self.user)
+        response = self.client.get(f'/topic/{self.topic.slug}/subscribe')
+        self.assertEqual(response.status_code, 403)
+
+
+class TestUnsubscribeTopic(ForumViewTestCase):
+    def test_remove_existing_and_missing_subscriptions(self):
+        subscription = Subscription.objects.create(
+            user=self.admin, content_object=self.topic
+        )
+        response = self.client.get(f'/topic/{self.topic.slug}/unsubscribe')
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Subscription.objects.filter(pk=subscription.pk).exists())
+
+    def test_remove_missing_subscriptions(self):
+        self.assertFalse(Subscription.objects.exists())
+
+        response = self.client.get(f'/topic/{self.topic.slug}/unsubscribe')
+        self.assertRedirects(
+            response,
+            href('forum', 'topic', 'test-topic'),
+            fetch_redirect_response=False,
+        )
+
+    def test_next_url(self):
+        next_url = href('ikhaya')
+        response = self.client.get(
+            f'/topic/{self.topic.slug}/unsubscribe?next={next_url}'
+        )
+        self.assertRedirects(response, next_url, fetch_redirect_response=False)
+
+    def test_next_url__external(self):
+        response = self.client.get(
+            f'/topic/{self.topic.slug}/unsubscribe?next=https://example.com/'
+        )
+        self.assertRedirects(
+            response, url_for(self.topic), fetch_redirect_response=False
+        )
+
+    def test_not_existing_topic(self):
+        response = self.client.get('/topic/no-longer-here/unsubscribe')
+        self.assertRedirects(response, href('forum'), fetch_redirect_response=False)
+
+    def test_anonymous(self):
+        self.client.logout()
+
+        response = self.client.get(f'/topic/{self.topic.slug}/unsubscribe')
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+
+class TestRevisionsView(ForumViewTestCase):
+    def test_revision_list(self):
+        revision = PostRevision.objects.create(post=self.post, text='Old text')
+
+        response = self.client.get(f'/post/{self.post.pk}/revisions/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['revisions']), [revision])
+
+    def test_queries_needed(self):
+        PostRevision.objects.create(post=self.post, text='Old text')
+        PostRevision.objects.create(post=self.post, text='Old2 text')
+
+        with self.assertNumQueries(12):
+            response = self.client.get(f'/post/{self.post.pk}/revisions/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_non_moderator_redirect(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(f'/post/{self.post.pk}/revisions/')
+
+        self.assertRedirects(
+            response,
+            self.post.get_absolute_url(),
+            fetch_redirect_response=False,
+        )
+
+
+class TestRestoreRevisionView(ForumViewTestCase):
+    def test_restore_revision(self):
+        revision = PostRevision.objects.create(post=self.post, text='Old text')
+        PostRevision.objects.create(post=self.post, text='Other text')
+
+        response = self.client.post(revision.get_absolute_url(), {'confirm': 'send'})
+
+        self.assertEqual(response.status_code, 302)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.text, 'Old text')
+        self.assertTrue(self.post.revisions.filter(pk=revision.pk).exists())
+
+    def test_permission_denied(self):
+        revision = PostRevision.objects.create(post=self.post, text='Old text')
+        self.client.force_login(self.user)
+
+        response = self.client.post(revision.get_absolute_url(), {'confirm': 'send'})
+
+        self.assertEqual(response.status_code, 403)
+
+
+class TestRestoreTopicView(ForumViewTestCase):
+    def test_permission_denied(self):
+        self.topic.hidden = True
+        self.topic.save()
+
+        self.client.force_login(self.user)
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/restore/', {'confirm': 'send'}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_restore(self):
+        self.topic.hidden = True
+        self.topic.save()
+
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/restore/', {'confirm': 'send'}
+        )
+
+        self.assertRedirects(
+            response,
+            self.topic.get_absolute_url(),
+            fetch_redirect_response=False,
+        )
+        self.topic.refresh_from_db()
+        self.assertFalse(self.topic.hidden)
+
+
+class TestDeleteTopicView(ForumViewTestCase):
+    def test_get(self):
+        response = self.client.get(f'/topic/{self.topic.slug}/hide/')
+        self.assertRedirects(
+            response, url_for(self.topic), fetch_redirect_response=False
+        )
+
+    def test_cancel(self):
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/hide/', {'cancel': 'yes'}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.topic.refresh_from_db()
+        self.assertFalse(self.topic.hidden)
+
+    def test_hide_and_delete_topic(self):
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/hide/', {'confirm': 'yes'}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.topic.refresh_from_db()
+        self.assertTrue(self.topic.hidden)
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/delete/', {'reason': 'duplicate'}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Topic.objects.filter(pk=self.topic.pk).exists())
+
+    def test_requires_moderation_permission(self):
+        self.client.force_login(self.user)
+        assign_perm('forum.moderate_forum', self.user, self.forum)
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/delete/', {'reason': 'duplicate'}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_requires_hidden_topic(self):
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/delete/', {'reason': 'duplicate'}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    @patch('inyoka.forum.views.send_deletion_notification')
+    def test_delete_hidden_topic_sends_notification(self, send_notification):
+        self.topic.hidden = True
+        self.topic.save()
+
+        response = self.client.post(
+            f'/topic/{self.topic.slug}/delete/', {'reason': 'spam'}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        send_notification.assert_called_once()
+
+    def test_non_moderator_cannot_hide_topic(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(f'/topic/{self.topic.slug}/hide/', {})
+        self.assertEqual(response.status_code, 403)
+
+
+class TestDeletePostView(ForumViewTestCase):
+    def test_restore_post(self):
+        self.post.hidden = True
+        self.post.save()
+
+        response = self.client.post(
+            f'/post/{self.post.pk}/restore/', {'confirm': 'send'}
+        )
+
+        self.assertRedirects(
+            response, url_for(self.post), fetch_redirect_response=False
+        )
+
+        self.post.refresh_from_db()
+        self.assertFalse(self.post.hidden)
+
+    def test_restore_post_permission_denied(self):
+        self.post.hidden = True
+        self.post.save()
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f'/post/{self.post.pk}/restore/', {'confirm': 'send'}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_hide_and_delete_second_post(self):
+        response = self.client.post(
+            f'/post/{self.second_post.pk}/hide/', {'confirm': 'send'}
+        )
+
+        self.assertRedirects(
+            response, url_for(self.second_post), fetch_redirect_response=False
+        )
+        self.second_post.refresh_from_db()
+        self.assertTrue(self.second_post.hidden)
+
+        response = self.client.post(
+            f'/post/{self.second_post.pk}/delete/', {'confirm': 'send'}
+        )
+        self.assertRedirects(
+            response, url_for(self.topic), fetch_redirect_response=False
+        )
+        self.assertFalse(Post.objects.filter(pk=self.second_post.pk).exists())
+
+    def test_first_post_cannot_be_hidden_or_deleted(self):
+        response = self.client.post(f'/post/{self.post.pk}/hide/', {'confirm': 'send'})
+        self.assertRedirects(
+            response, url_for(self.topic), fetch_redirect_response=False
+        )
+
+        response = self.client.post(
+            f'/post/{self.post.pk}/delete/', {'confirm': 'send'}
+        )
+        self.assertEqual(response.status_code, 302)
+
+    def test_single_post_topic_cannot_be_hidden(self):
+        topic = Topic.objects.create(
+            title='Single post topic', author=self.admin, forum=self.forum
+        )
+        post = Post.objects.create(text='Only post', author=self.admin, topic=topic)
+
+        response = self.client.post(f'/post/{post.pk}/hide/', {'confirm': 'send'})
+
+        self.assertRedirects(
+            response,
+            href('forum', 'topic', topic.slug, 'hide'),
+            fetch_redirect_response=False,
+        )
+        self.assertTrue(Post.objects.filter(pk=post.pk).exists())
+
+    def test_unknown_post_action_redirects_to_topic(self):
+        request = RequestFactory().post('/', {'confirm': 'send'})
+        request.user = self.admin
+
+        response = views.delete_post(request, self.second_post.pk, action='unknown')
+
+        self.assertRedirects(
+            response, url_for(self.topic), fetch_redirect_response=False
+        )
+
+    def test_hide_post_permission_denied(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            f'/post/{self.second_post.pk}/hide/', {'confirm': 'send'}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_delete_post_permission_denied(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            f'/post/{self.second_post.pk}/delete/', {'confirm': 'send'}
+        )
+        self.assertEqual(response.status_code, 403)
+
+
+class TestNextTopicView(ForumViewTestCase):
+    def test_next_topic__forum_fallback(self):
+        response = self.client.get(f'/topic/{self.topic.slug}/next/')
+        self.assertRedirects(
+            response, url_for(self.forum), fetch_redirect_response=False
+        )
+
+    def test_next_topic(self):
+        later_topic = Topic.objects.create(
+            title='Later topic', author=self.admin, forum=self.forum
+        )
+        Post.objects.create(
+            text='Later post',
+            author=self.admin,
+            topic=later_topic,
+            position=0,
+            pub_date=timezone.now(),
+        )
+        response = self.client.get(f'/topic/{self.topic.slug}/next/')
+        self.assertRedirects(
+            response, url_for(later_topic), fetch_redirect_response=False
+        )
+
+    def test_unknown_topic_returns_not_found(self):
+        response = self.client.get('/topic/no-such-topic/next/')
+        self.assertEqual(response.status_code, 404)
+
+
+class TestPreviousTopicView(ForumViewTestCase):
+    def test_previous__forum_fallback(self):
+        response = self.client.get(f'/topic/{self.topic.slug}/previous/')
+        self.assertRedirects(
+            response, url_for(self.forum), fetch_redirect_response=False
+        )
+
+    def test_previous_topic(self):
+        new_topic = Topic.objects.create(
+            title='Earlier topic', author=self.admin, forum=self.forum
+        )
+        Post.objects.create(
+            text='Earlier post',
+            author=self.admin,
+            topic=new_topic,
+            position=0,
+            pub_date=timezone.now(),
+        )
+        response = self.client.get(f'/topic/{new_topic.slug}/previous/')
+        self.assertRedirects(
+            response, url_for(self.topic), fetch_redirect_response=False
+        )
+
+    def test_unknown_topic_returns_not_found(self):
+        response = self.client.get('/topic/no-such-topic/previous/')
+        self.assertEqual(response.status_code, 404)
+
+
+class TestForumCreateView(ForumViewTestCase):
+    def test_create_forum__get(self):
+        response = self.client.get('/forum/new/')
+        self.assertEqual(response.status_code, 200)
+
+    def test_create_forum__post__anonymous(self):
+        self.client.logout()
+        response = self.client.post('/forum/new/', {})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
+
+    def test_create_forum__post(self):
+        response = self.client.post(
+            '/forum/new/',
+            {
+                'name': 'New forum',
+                'slug': 'new-forum',
+                'parent': self.category.pk,
+                'position': 0,
+            },
+        )
+
+        self.assertRedirects(response, href('forum', 'forum', 'new-forum'))
+        self.assertTrue(Forum.objects.filter(slug='new-forum').exists())
+
+
+class TestForumUpdateView(ForumViewTestCase):
+    @patch.object(Forum, 'clear_welcome')
+    def test_update_forum_clears_changed_welcome(self, clear_welcome):
+        self.forum.welcome_title = 'Old title'
+        self.forum.welcome_text = 'Old text'
+        self.forum.save()
+
+        response = self.client.get(f'/forum/{self.forum.slug}/edit/')
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.post(
+            f'/forum/{self.forum.slug}/edit/',
+            {
+                'name': self.forum.name,
+                'slug': self.forum.slug,
+                'parent': self.category.pk,
+                'welcome_title': 'New title',
+                'welcome_text': 'New text',
+                'position': 0,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        clear_welcome.assert_called_once()
+
+    def test_update_without_welcome_change_does_not_clear_welcome(self):
+        self.forum.welcome_title = 'Welcome'
+        self.forum.welcome_text = 'Read this'
+        self.forum.save()
+
+        response = self.client.post(
+            f'/forum/{self.forum.slug}/edit/',
+            {
+                'name': 'Changed name',
+                'slug': self.forum.slug,
+                'parent': self.category.pk,
+                'welcome_title': self.forum.welcome_title,
+                'welcome_text': self.forum.welcome_text,
+                'position': 0,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
+        self.forum.refresh_from_db()
+        self.assertEqual(self.forum.name, 'Changed name')

@@ -353,7 +353,7 @@ def handle_polls(request, topic, poll_ids):
             poll = Poll.objects.get(id=int(request.POST['delete_poll']),
                                     topic=topic)
         except Poll.DoesNotExist:
-            pass
+            messages.error(request, _('The poll to delete does not exist'))
         else:
             messages.info(
                 request,
@@ -440,7 +440,7 @@ def edit(request, forum_slug=None, topic_slug=None, post_id=None,
     the forum `slug` if `slug` is a string.
     Else a new discussion for the wiki article `article` is created inside a
     special forum that contains wiki discussions only (see the
-    WIKI_DISCUSSION_FORUM setting).  It's title is set to the wiki article's
+    WIKI_DISCUSSION_FORUM setting).  Its title is set to the wiki article's
     name.
     When creating a new topic, the user has the choice to upload files bound
     to this topic or to create one or more polls.
@@ -465,7 +465,7 @@ def edit(request, forum_slug=None, topic_slug=None, post_id=None,
                            format_html(_('The article “{article}” does not exist. However, you '
                            'can create it now.'), article=norm_page_name)
             )
-            return HttpResponseRedirect(href('wiki', norm_page_name))
+            return HttpResponseRedirect(href('wiki', 'wiki', 'create', norm_page_name))
         forum_slug = settings.WIKI_DISCUSSION_FORUM
         messages.info(
             request, format_html(_(
@@ -884,11 +884,7 @@ def _generate_unsubscriber(cls, obj_slug, subscriptionkw, flasher, page=1):
         if request.GET.get('next', False) and is_safe_domain(request.GET['next']):
             return HttpResponseRedirect(request.GET['next'])
         else:
-            if obj_slug == 'topic':
-                return HttpResponseRedirect(href('forum', 'topic',
-                                                 'topic_slug', page))
-            else:
-                return HttpResponseRedirect(url_for(obj))
+            return HttpResponseRedirect(url_for(obj))
     return unsubscriber
 
 
@@ -1088,7 +1084,7 @@ def splittopic(request, topic_slug, page=1):
         if form.is_valid():
             data = form.cleaned_data
 
-            # Sanity check to not circulary split topics to the same topic
+            # Sanity check to not circularly split topics to the same topic
             # (they get erased in that case)
             if data['action'] != 'new' and data['topic_to_move'].slug == old_topic.slug:
                 messages.error(request, _('You cannot set this topic as target.'))
@@ -1577,6 +1573,8 @@ def topiclist(request, page=1, action='newposts', hours=24, user=None, forum=Non
             topics = topics.exclude(last_post__id__in=read_topics)
         url = href('forum', 'newposts', forum)
         title = _('New posts')
+    else:
+        raise NotImplementedError('action missing in if-else')
 
     invisible = [f.id for f in Forum.objects.get_forums_filtered(request.user, reverse=True)]
     if invisible:

@@ -398,13 +398,13 @@ class UserCPProfileForm(forms.ModelForm):
             if any(length > max_length for max_length, length in zip(max_size, image.size)):
                 try:
                     image = image.resize(max_size)
-                except (OSError):
+                except OSError:
                     raise ValidationError(_('Corrupted image.'))
 
             out = io.BytesIO()
             try:
                 image.save(out, format)
-            except (OSError):
+            except OSError:
                 raise ValidationError(_('Corrupted image.'))
 
         self.change_avatar = True
