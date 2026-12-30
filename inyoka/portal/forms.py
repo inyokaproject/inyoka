@@ -64,6 +64,8 @@ from inyoka.utils.clamav import validate_file_infection
 from inyoka.utils.dates import TIMEZONES
 from inyoka.utils.feeds import InyokaAtomFeed
 from inyoka.utils.forms import (
+    FILE_ERROR_MESSAGE,
+    FILE_SIZE_HELPTEXT,
     CaptchaField,
     EmailField,
     ForumMulitpleChoiceField,
@@ -1150,6 +1152,9 @@ class EditFileForm(forms.ModelForm):
     class Meta:
         model = StaticFile
         exclude = ['identifier']
+        error_messages = {
+            'file': FILE_ERROR_MESSAGE
+        }
 
     def clean_file(self):
         data = self.cleaned_data
@@ -1180,8 +1185,8 @@ class ConfigurationForm(forms.Form):
         help_text=gettext_lazy('Users cannot use email addresses from these hosts to '
                       'register an account.'))
     team_icon = forms.ImageField(label=gettext_lazy('Global team icon'), required=False,
-        help_text=gettext_lazy('Please note the details on the maximum size below.'),
-        validators=[validate_file_infection, validate_file_extension])
+        validators=[validate_file_infection, validate_file_extension],
+        help_text=FILE_SIZE_HELPTEXT)
     wiki_newpage_template = forms.CharField(required=False,
         widget=forms.Textarea(attrs={'rows': 5}),
         label=gettext_lazy('Default text of new wiki pages'))

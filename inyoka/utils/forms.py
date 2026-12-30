@@ -536,3 +536,8 @@ def validate_file_extension(file: FieldFile | UploadedFile) -> None:
     if hasattr(file, "content_type"):
         if mimetype != file.content_type:
             raise ValidationError(_('Transmitted mimetype does not fit the files mimetype.'))
+
+FILE_SIZE_HELPTEXT = _("Please also check the size of the file. Upload limit is {max_size} MiB.").format(max_size=settings.FILE_UPLOAD_MAX_MEMORY_SIZE/1024/1024)
+
+# provides for filefields a hint to the user that the file could be simply too big and thus is missing in the form
+FILE_ERROR_MESSAGE = {"required": " ".join((_("This field is required."), FILE_SIZE_HELPTEXT)), }

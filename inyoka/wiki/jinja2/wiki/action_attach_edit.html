@@ -21,22 +21,11 @@
 
   <div id="page">
     <form action="{{ page|url('edit') }}" method="post"
-      enctype="multipart/form-data" id="form_addattachment">
+      enctype="multipart/form-data">
       {{ csrf_input }}
-      <p>
-        <label for="id_attachment">{% trans %}New attachment:{% endtrans %}</label>
-        {{ form.attachment }}
-      </p>
-      <p>
-        <label for="id_text">{% trans %}Description:{% endtrans %}</label>
-        <br>
-      </p>
-      <p>{{ form.text }}</p>
-      <p>
-        <label for="id_note">{% trans %}Edit summary:{% endtrans %}</label>
-        <br>
-        {{ form.note }}
-      </p>
+
+      {{ form.as_div() }}
+
       <p>
         <input type="submit" value="{% trans %}Edit attachment{% endtrans %}">
         <a href="{{ page|url }}" class="link-as-button cancel">{% trans %}Cancel{% endtrans %}</a>

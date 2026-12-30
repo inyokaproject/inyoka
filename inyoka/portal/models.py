@@ -32,13 +32,16 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy
 from requests import RequestException
 
+from inyoka.utils.clamav import validate_file_infection
 from inyoka.utils.database import InyokaMarkupField
+from inyoka.utils.forms import (
+    FILE_SIZE_HELPTEXT,
+    validate_file_extension,
+)
 from inyoka.utils.logger import logger
 from inyoka.utils.urls import href
 from inyoka.wiki.acl import has_privilege as have_wiki_privilege
 
-from ..utils.clamav import validate_file_infection
-from ..utils.forms import validate_file_extension
 from .user import User
 
 
@@ -311,7 +314,8 @@ class StaticFile(models.Model):
     identifier = models.CharField(gettext_lazy('Identifier'),
         max_length=100, unique=True, db_index=True)
     file = models.FileField(gettext_lazy('File'), upload_to='portal/files',
-                            validators=[validate_file_infection, validate_file_extension])
+                            validators=[validate_file_infection, validate_file_extension],
+                            help_text=FILE_SIZE_HELPTEXT)
     is_ikhaya_icon = models.BooleanField(
         gettext_lazy('Is Ikhaya icon'),
         default=False,

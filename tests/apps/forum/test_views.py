@@ -2933,7 +2933,7 @@ class TestPostEditView(AntiSpamTestCaseMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.context['attach_form'].errors['attachment'],
-            ['This field is required.'],
+            ['This field is required. Please also check the size of the file. Upload limit is 2.5 MiB.'],
         )
 
     def test_attachment_upload_duplicate_override_delete_and_save(self):

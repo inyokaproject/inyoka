@@ -18,6 +18,8 @@ from inyoka.markup.base import StackExhaused, parse
 from inyoka.utils.clamav import validate_file_infection
 from inyoka.utils.diff3 import merge
 from inyoka.utils.forms import (
+    FILE_ERROR_MESSAGE,
+    FILE_SIZE_HELPTEXT,
     NativeDateInput,
     TopicField,
     UserField,
@@ -224,7 +226,8 @@ class AddAttachmentForm(forms.Form):
     `note`
         A textfield for the change note.
     """
-    attachment = forms.FileField(required=True, validators=[validate_file_infection, validate_file_extension])
+    attachment = forms.FileField(required=True, validators=[validate_file_infection, validate_file_extension],
+                                 error_messages=FILE_ERROR_MESSAGE)
 
     filename = forms.CharField(max_length=512, required=False,
                 help_text=gettext_lazy('Rename the file after upload'))
@@ -244,7 +247,8 @@ class EditAttachmentForm(forms.Form):
     A form for editing existing Attachments.  For a more detailed
     description, have a look at the AddAttachmentForm.
     """
-    attachment = forms.FileField(required=False, validators=[validate_file_infection, validate_file_extension])
+    attachment = forms.FileField(required=False, validators=[validate_file_infection, validate_file_extension],
+                                 help_text=FILE_SIZE_HELPTEXT)
     text = forms.CharField(label=gettext_lazy('Description of attachment'),
                            widget=forms.Textarea,
                            required=False)

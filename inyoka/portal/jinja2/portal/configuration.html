@@ -22,6 +22,7 @@
     {% if team_icon_url %}<dd><img class="admin_teamicon" src="{{ team_icon_url }}" alt="Team Icon"></dd>{% endif %}
     <dt>{{ form.team_icon.label }}</dt>
     <dd>{{ form.team_icon }} {{ form.errors.team_icon }}</dd>
+    <dd><p class="note">{{ form.team_icon.help_text }}</p></dd>
   </dl>
   <h3>Release-Countdown</h3>
   {{ render_form(form, ['countdown_active', 'countdown_target_page', 'countdown_image_url', 'countdown_date'], inline=true) }}
