@@ -21,19 +21,27 @@
 {% block content %}
 <form method="post" enctype="multipart/form-data">
   {{ csrf_input }}
-  <dl>
-    {{ render_form(form, ['is_ikhaya_icon', 'file'], inline=true) }}
-    {%- if file %}
-    <span style="color:red;">{% trans %}CAUTION: A change of the file destroys all links from articles to this file!{% endtrans %}</span>
-    <dt>{% trans %}URL:{% endtrans %}</dt>
-    <dd><tt>{{ file|url }}</tt></dd>
-    <dt>{% trans %}Usage:{% endtrans %}</dt>
-    <dd><tt>{%- if ' ' in file.identifier|e %}[[Bild("{{ file.identifier|e }}")]]{%- else -%}
-            [[Bild({{ file.identifier|e}})]]{% endif %}</tt></dd>
-    <dd><tt>{%- if ' ' in file.identifier|e %}[[Vorlage(Ikhayabild, "{{ file.identifier|e }}", Link oder Größe, "Beschreibung", left|right)]]{%- else %}
-            [[Vorlage(Ikhayabild, {{ file.identifier|e }}, Link oder Größe, "{% trans %}Description{% endtrans %}", left|right)]]{% endif %}</tt></dd>
-    {%- endif %}
-  </dl>
+
+  {{ form.as_div() }}
+
+  {%- if file %}
+    <p>
+      <strong>{% trans %}CAUTION: A change of the file destroys all links from articles to this file!{% endtrans %}</strong>
+    </p>
+
+    <ul>
+      <li>{% trans %}URL:{% endtrans %} <code>{{ file|url }}</code></li>
+      <li>{% trans %}Usage:{% endtrans %}
+        <ul>
+          <li><code>{%- if ' ' in file.identifier|e %}[[Bild("{{ file.identifier|e }}")]]{%- else -%}
+                [[Bild({{ file.identifier|e}})]]{% endif %}</code></li>
+          <li><code>{%- if ' ' in file.identifier|e %}[[Vorlage(Ikhayabild, "{{ file.identifier|e }}", Link oder Größe, "Beschreibung", left|right)]]{%- else %}
+                [[Vorlage(Ikhayabild, {{ file.identifier|e }}, Link oder Größe, "{% trans %}Description{% endtrans %}", left|right)]]{% endif %}</code></li>
+        </ul>
+      </li>
+    </ul>
+  {%- endif %}
+
   <p>
     <input type="submit" value="{% trans %}Submit{% endtrans %}">
   </p>

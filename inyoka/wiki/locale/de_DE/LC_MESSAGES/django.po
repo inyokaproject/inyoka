@@ -288,9 +288,6 @@ msgstr "Seite zurück ins Wiki verschieben"
 msgid "Move page to “discontinued”"
 msgstr "Seite nach „Baustelle/Verlassen/“ verschieben"
 
-msgid "New attachment:"
-msgstr "Neuer Anhang:"
-
 msgid "New page name"
 msgstr "Neuer Seitenname"
 

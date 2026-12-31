@@ -214,8 +214,8 @@ msgstr "Passwort ändern"
 msgid "Changes since last visit"
 msgstr "Änderungen seit meinem letzten Besuch"
 
-msgid "Choose the user you want to edit:"
-msgstr "Wähle den Benutzer aus, den du bearbeiten möchtest:"
+msgid "Choose the user you want to edit"
+msgstr "Wähle den Benutzer aus, den du bearbeiten möchtest"
 
 msgid "Choose this if the file should appear as a article or category icon possibility"
 msgstr "Wähle dieses Feld aus, wenn die Datei im Auswahlfeld für Artikel- und Kategorie-Icons erscheinen soll."
@@ -264,6 +264,9 @@ msgstr "Kontrollzentrum"
 
 msgid "Coordinates (latitude, longitude)"
 msgstr "Koordinaten (Breite, Länge)"
+
+msgid "Corrupted image."
+msgstr "Beschädigtes Bild."
 
 msgid "Create"
 msgstr "Erstellen"
@@ -801,9 +804,6 @@ msgstr "Bitte gib hier die Zeichenkette ein, die per E-Mail zugeschickt wurde."
 #, python-format
 msgid "Please note that the maximum size for the avatar is %(width)sx%(height)s pixels and %(size)s KiB. Everything that exceeds this limit will automatically be resized."
 msgstr "Bitte beachte, dass die maximale Größe eines Avatars %(width)sx%(height)s Pixel und %(size)s KiB beträgt. Avatare, die dieses Limit überschreiten, werden automatisch verkleinert."
-
-msgid "Please note the details on the maximum size below."
-msgstr "Bitte beachte die untenstehenden Angaben zur Maximalgröße"
 
 msgid "Please select the groups for this user."
 msgstr "Bitte wähle Gruppen für diesen Benutzer."

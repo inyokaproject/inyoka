@@ -18,6 +18,7 @@ from inyoka.forum.constants import get_distro_choices, get_version_choices
 from inyoka.forum.models import Forum, Topic
 from inyoka.utils.clamav import validate_file_infection
 from inyoka.utils.forms import (
+    FILE_ERROR_MESSAGE,
     MultiField,
     StrippedCharField,
     TopicField,
@@ -260,7 +261,8 @@ class AddAttachmentForm(forms.Form):
     `description`
         The description of the attachment as textarea.
     """
-    attachment = forms.FileField(validators=[validate_file_infection, validate_file_extension])
+    attachment = forms.FileField(validators=[validate_file_infection, validate_file_extension],
+                                 error_messages=FILE_ERROR_MESSAGE)
     filename = forms.CharField(max_length=512, required=False)
     override = forms.BooleanField(required=False)
     comment = forms.CharField(label=gettext_lazy('Description'), required=False)
