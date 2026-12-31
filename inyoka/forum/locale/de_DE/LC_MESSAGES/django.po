@@ -641,6 +641,9 @@ msgstr "Das Forum „{forum}“ wurde als gelesen markiert."
 msgid "The poll already ended."
 msgstr "Die Umfrage endete bereits."
 
+msgid "The poll to delete does not exist"
+msgstr "Die zu löschende Umfrage existiert nicht."
+
 #, python-format
 msgid "The poll was started on %(start_date)s and it ended on %(end_date)s."
 msgstr "Die Umfrage wurde am %(start_date)s gestartet und endete am %(end_date)s."

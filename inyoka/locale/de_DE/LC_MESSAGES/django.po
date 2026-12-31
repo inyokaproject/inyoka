@@ -134,6 +134,10 @@ msgstr "Nur Titel"
 msgid "Page not found"
 msgstr "Seite nicht gefunden"
 
+#, python-brace-format
+msgid "Please also check the size of the file. Upload limit is {max_size} MiB."
+msgstr "Bitte prüfe auch die Größe der Datei. Das Upload-Limit beträgt {max_size} MiB."
+
 msgid "Please turn on JavaScript!"
 msgstr "Bitte aktiviere JavaScript!"
 
@@ -193,6 +197,9 @@ msgstr "Der Server kann oder wird Ihre Anfrage aufgrund eines offensichtlichen C
 #, python-brace-format
 msgid "The user “{name}” was banned. Your session has ended."
 msgstr "Der Benutzer „{name}“ wurde gesperrt und dadurch deine Sitzung beendet."
+
+msgid "This field is required."
+msgstr "Dieses Feld wird benötigt."
 
 msgid "This may be because you are not logged in."
 msgstr "Das könnte daran liegen, dass du nicht angemeldet bist."
