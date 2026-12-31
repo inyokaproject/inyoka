@@ -36,7 +36,7 @@
       <p>Die <a href="//wiki.{{ BASE_DOMAIN_NAME }}/ubuntuusers/Moderatoren/Forenregeln">vollständigen Regeln</a> erläutern die einzelnen Punkte genauer. Bei Fragen kannst Du Dich an die entsprechenden <a href="{{ href('portal', 'groups') }}">Teams</a> wenden.</p>
       <p>Wir wünschen Dir viel Spaß und Erfolg auf {{ BASE_DOMAIN_NAME }}!</p>
       </dd>
-      <dd style="display: none"><input type="submit"></dd><!-- at enter the first submit button is used -->
+      <dd hidden><input type="submit"></dd><!-- at enter the first submit button is used -->
       {{ render_form(form, ['captcha'], inline=true) }}
     </dl>
     <p>

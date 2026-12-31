@@ -93,7 +93,7 @@
       {%- if storage['license_note_rendered'] %}
         <dd class="license_note">{{ storage['license_note_rendered'] }}</dd>
       {%- endif %}
-      <dd style="display: none"><input type="submit" value="Absenden" name="send"></dd>
+      <dd hidden><input type="submit" value="Absenden" name="send"></dd>
 
       {%- if (isnewtopic or isfirstpost) and can_create_poll %}
         <details {% if poll_form.errors or polls %}open{% endif %}>
@@ -172,7 +172,7 @@
     {%- endif %}
   </div>
   {%- if not isnewtopic %}
-    <table class="topic" style="position:relative; top:11px">
+    <table class="topic latest_posts_top">
       <thead>
         <tr><th id="recent_posts" colspan="2">{% trans %}Recent posts{% endtrans %}</th></tr>
       </thead>

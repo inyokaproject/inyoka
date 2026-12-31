@@ -201,6 +201,10 @@ table.forum {
       p.description {
         color: #666;
         font-size: 0.85em;
+
+        .description_counter {
+          float: right;
+        }
       }
     }
   }
@@ -352,6 +356,9 @@ table.topic {
 }
 table.topic table td, table.topic table th {
   border: solid 1px #ccc;
+}
+table.topic.latest_posts_top {
+  margin-bottom: 0;
 }
 .reported_topic {
     color: black;
