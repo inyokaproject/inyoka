@@ -25,6 +25,38 @@ Inyoka Changelog
    -----------
 
 
+Unreleased 1.52.19 (2027-01-DD)
+=====================
+
+✨ New features
+---------------
+
+🏗 Changes
+----------
+* Change to logout via POST
+* Add tests for more forum views
+
+
+🗑 Deprecations
+--------------
+
+🔥 Removals
+-----------
+
+* Templates: remove inline styles
+
+🐛 Fixes
+--------
+
+* Fix too much escaping for wiki log diff
+* Forms: Show a hint for file size upload limit
+* various smaller fixes
+
+🔒 Security
+-----------
+
+
+
 1.52.18 (2026-12-20)
 ====================
 
