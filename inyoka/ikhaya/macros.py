@@ -4,7 +4,7 @@ inyoka.ikhaya.macros
 
 Macros for Ikhaya.
 
-:copyright: (c) 2012-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2012-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 

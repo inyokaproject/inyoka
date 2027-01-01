@@ -9,7 +9,7 @@ a list of users defined by a JSON file as shown in the following example:
 
 If the optional parameter '--silent' or '-s' is passed, no mails will be sent to the users.
 
-:copyright: (c) 2011-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2011-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 
