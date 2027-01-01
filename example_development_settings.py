@@ -32,6 +32,7 @@ INYOKA_HOST_STATICS = True
 LANGUAGE_CODE = 'de-DE'
 
 CSRF_TRUSTED_ORIGINS = [f'http://{subdomain}.{BASE_DOMAIN_NAME}' for subdomain in ('planet','ikhaya','wiki','paste','forum')]
+CSRF_COOKIE_DOMAIN = SESSION_COOKIE_DOMAIN
 
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
