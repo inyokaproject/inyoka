@@ -4,7 +4,7 @@ tests.apps.wiki.test_service
 
 Test service-endpoints of the wiki.
 
-:copyright: (c) 2007-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2007-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 

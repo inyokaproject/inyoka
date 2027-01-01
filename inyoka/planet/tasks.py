@@ -11,7 +11,7 @@ See the entry with `'task': 'inyoka.planet.tasks.sync'` in
 settings,CELERYBEAT_SCHEDULE to see the time interval.
 
 
-:copyright: (c) 2007-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2007-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 

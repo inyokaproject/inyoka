@@ -2,7 +2,7 @@
 tests.utils.test_clamav
 ~~~~~~~~~~~~~~~~~~~~~~
 
-:copyright: (c) 2025-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2025-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 

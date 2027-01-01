@@ -11,7 +11,7 @@ and
 (git repo commit 24b21e8c875b88ba8a03c29ba2ef04887a8d56c5).
 Both are licensed under the LGPL.
 
-:copyright: (c) 2025-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2025-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 

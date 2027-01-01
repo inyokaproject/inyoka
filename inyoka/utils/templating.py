@@ -4,7 +4,7 @@
 
     This module contains functions for template-related things.
 
-    :copyright: (c) 2007-2026 by the Inyoka Team, see AUTHORS for more details.
+    :copyright: (c) 2007-2027 by the Inyoka Team, see AUTHORS for more details.
     :license: BSD, see LICENSE for more details.
 """
 from datetime import date

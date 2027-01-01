@@ -11,7 +11,7 @@ Some internal functions such as the image serving are implemented as
 views too because they do not necessarily work on page objects.
 
 
-:copyright: (c) 2007-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2007-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 

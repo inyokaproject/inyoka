@@ -4,7 +4,7 @@ tests.wiki.test_forms
 
 Test wiki forms.
 
-:copyright: (c) 2011-2026 by the Inyoka Team, see AUTHORS for more details.
+:copyright: (c) 2011-2027 by the Inyoka Team, see AUTHORS for more details.
 :license: BSD, see LICENSE for more details.
 """
 
