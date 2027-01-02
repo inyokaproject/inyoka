@@ -25,20 +25,19 @@ Inyoka Changelog
    -----------
 
 
-Unreleased 1.52.19 (2027-01-DD)
-=====================
+1.52.19 (2027-01-02)
+====================
 
-✨ New features
----------------
+Deployment notes
+----------------
+
+#. Update requirements
+#. Execute database migrations
 
 🏗 Changes
 ----------
 * Change to logout via POST
 * Add tests for more forum views
-
-
-🗑 Deprecations
---------------
 
 🔥 Removals
 -----------
@@ -54,7 +53,7 @@ Unreleased 1.52.19 (2027-01-DD)
 
 🔒 Security
 -----------
-
+* Update ``pillow`` as it includes known vulnerabilites
 
 
 1.52.18 (2026-12-20)
